@@ -1,12 +1,19 @@
-"""Busca de livros (Open Library, sem chave) e filmes (TMDB, precisa de TMDB_TOKEN)."""
+"""Busca de livros (Open Library, sem chave), filmes (TMDB, precisa de TMDB_TOKEN)
+e pôsteres de filmes (TMDB se houver token; senão Wikipédia, sem chave)."""
 
+import json
+import logging
 import os
+import urllib.error
+import urllib.parse
+import urllib.request
 
 import httpx
 from fastapi import HTTPException
 from pydantic import BaseModel
 
 TMDB_TOKEN = os.environ.get("TMDB_TOKEN", "")
+log = logging.getLogger(__name__)
 
 
 class LivroEncontrado(BaseModel):
@@ -79,3 +86,42 @@ def buscar_filmes(q: str) -> list[FilmeEncontrado]:
     except httpx.HTTPError:
         raise HTTPException(502, "A busca de filmes (TMDB) não respondeu. Verifique o TMDB_TOKEN e tente de novo.")
     return filmes_do_tmdb(r.json())
+
+
+# ---------- pôster automático ----------
+def poster_da_wikipedia(dados: dict) -> str:
+    """Imagem principal da página achada na Wikipédia (normalmente o pôster do filme)."""
+    paginas = list(dados.get("query", {}).get("pages", {}).values())
+    if not paginas:
+        return ""
+    return paginas[0].get("thumbnail", {}).get("source", "").split("?")[0]
+
+
+def buscar_poster(titulo: str, ano: int | None = None) -> str:
+    """Acha um pôster para o filme. Devolve "" se não achar ou se a internet falhar."""
+    if not titulo.strip() or os.environ.get("PERSONA_POSTERS") == "0":
+        return ""
+    try:
+        if TMDB_TOKEN:
+            achados = [f for f in buscar_filmes(titulo) if f.poster and (not ano or f.ano == ano)]
+            if achados:
+                return achados[0].poster
+        params = urllib.parse.urlencode(
+            {
+                "action": "query",
+                "format": "json",
+                "generator": "search",
+                "gsrsearch": f"{titulo} filme {ano or ''}".strip(),
+                "gsrlimit": 1,
+                "prop": "pageimages",
+                "piprop": "thumbnail",
+                "pithumbsize": 400,
+            }
+        )
+        # urllib (e não httpx): a Wikipédia recusa (403) as requisições do httpx
+        pedido = urllib.request.Request(f"https://pt.wikipedia.org/w/api.php?{params}", headers={"User-Agent": "persona-app"})
+        with urllib.request.urlopen(pedido, timeout=10) as r:
+            return poster_da_wikipedia(json.load(r))
+    except (httpx.HTTPError, HTTPException, urllib.error.URLError, TimeoutError, ValueError) as erro:
+        log.warning("Pôster de %r não encontrado: %s", titulo, erro)
+        return ""

@@ -104,3 +104,19 @@ def test_parse_openlibrary_e_tmdb():
     assert livros[0].capa.endswith("/b/id/1-M.jpg") and livros[0].paginas == 280
     filmes = busca.filmes_do_tmdb({"results": [{"id": 603, "title": "Matrix", "original_title": "The Matrix", "release_date": "1999-03-30", "poster_path": "/p.jpg"}]})
     assert filmes[0].ano == 1999 and filmes[0].poster.endswith("/p.jpg")
+
+
+def test_poster_da_wikipedia():
+    dados = {"query": {"pages": {"1": {"title": "Ainda Estou Aqui (filme de 2024)", "thumbnail": {"source": "https://upload.wikimedia.org/x/poster.jpg?utm_source=pt"}}}}}
+    assert busca.poster_da_wikipedia(dados) == "https://upload.wikimedia.org/x/poster.jpg"
+    assert busca.poster_da_wikipedia({}) == ""
+
+
+def test_filme_sem_poster_ganha_um_ao_registrar(client, monkeypatch):
+    monkeypatch.setattr(busca, "buscar_poster", lambda titulo, ano=None: f"https://img/{titulo}.jpg")
+    f = client.post("/api/filmes", json={"data": "2026-12-04", "titulo": "Central do Brasil", "ano": 1998, "estrelas": 5}).json()
+    assert f["poster"] == "https://img/Central do Brasil.jpg"
+    f = client.patch(f"/api/filmes/{f['id']}", json={"titulo": "Bacurau"}).json()
+    assert f["poster"] == "https://img/Bacurau.jpg"
+    f = client.patch(f"/api/filmes/{f['id']}", json={"estrelas": 4}).json()
+    assert f["poster"] == "https://img/Bacurau.jpg"

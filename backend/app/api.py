@@ -224,14 +224,30 @@ def apagar_leitura(id_: int, db: SessaoDB) -> dict:
 # ---------- filmes ----------
 @router.post("/filmes", response_model=Filme, status_code=201)
 def registrar_filme(filme: FilmeBase, db: SessaoDB):
-    return _salvar(db, Filme.model_validate(filme))
+    novo = Filme.model_validate(filme)
+    if not novo.poster:
+        novo.poster = busca.buscar_poster(novo.titulo, novo.ano)
+    return _salvar(db, novo)
 
 
 @router.patch("/filmes/{id_}", response_model=Filme)
 def atualizar_filme(id_: int, mudancas: FilmeAtualizar, db: SessaoDB):
     filme = _buscar(db, Filme, id_)
+    mudou_titulo = mudancas.titulo is not None and mudancas.titulo != filme.titulo
     _aplicar(filme, mudancas)
+    if mudou_titulo:  # outro filme: troca o pôster também
+        filme.poster = busca.buscar_poster(filme.titulo, filme.ano)
     return _salvar(db, filme)
+
+
+def preencher_posters() -> None:
+    """Busca pôster para os filmes que ainda estão sem (roda ao iniciar o backend)."""
+    with Session(engine) as db:
+        for filme in db.exec(select(Filme).where(Filme.poster == "")).all():
+            filme.poster = busca.buscar_poster(filme.titulo, filme.ano)
+            if filme.poster:
+                db.add(filme)
+        db.commit()
 
 
 @router.delete("/filmes/{id_}", status_code=204)

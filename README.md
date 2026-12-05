@@ -33,6 +33,7 @@ Requer Node 24.15+ (ou 22.22+).
 ## Configuração (backend/.env)
 Copie `backend/.env.example` para `backend/.env`:
 - `TMDB_TOKEN`: ativa a busca de filmes (TMDB). Sem ele, o filme é digitado à mão.
+  O pôster entra sozinho mesmo sem token: o backend procura na Wikipédia.
 - `THESPORTSDB_KEY`: jogos do Santa Cruz. A chave gratuita (`123`) traz só parte dos jogos.
 
 ## Jogos automáticos
