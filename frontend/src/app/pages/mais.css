@@ -20,3 +20,26 @@ a {
   text-decoration: none;
   font-size: 1.1rem;
 }
+.sub {
+  margin: 1.75rem 0 0.75rem;
+}
+.opcoes {
+  display: flex;
+  border: 2px solid var(--tinta);
+  box-shadow: 3px 3px 0 var(--tinta);
+  max-width: 26rem;
+}
+.opcoes button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  background: var(--superficie);
+  font-weight: 700;
+}
+.opcoes button + button {
+  border-left: 2px solid var(--tinta);
+}
+.opcoes .ativa {
+  background: var(--tinta);
+  color: var(--inverso);
+}

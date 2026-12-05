@@ -53,7 +53,7 @@ import { FilmeEncontrado, PersonaStore } from '../persona.store';
       overflow-y: auto;
       border: 2px solid var(--pauta);
       border-radius: 0;
-      background: var(--branco);
+      background: var(--superficie);
     }
     .resultados li + li { border-top: 1px dashed var(--pauta); }
     .resultados button {

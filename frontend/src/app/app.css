@@ -37,7 +37,7 @@ svg {
   height: var(--nav-h);
   padding-bottom: env(safe-area-inset-bottom);
   display: flex;
-  background: var(--branco);
+  background: var(--superficie);
   border-top: 3px solid var(--tinta);
   z-index: 10;
 }
@@ -77,7 +77,7 @@ svg {
     inset: 0 auto 0 0;
     width: 220px;
     padding: 1.5rem 1rem;
-    background: var(--branco);
+    background: var(--superficie);
     border-right: 3px solid var(--tinta);
   }
   .marca {
@@ -97,9 +97,20 @@ svg {
     padding: 0.5rem 0.6rem;
     border-radius: 0;
   }
+  .botao-tema {
+    margin-top: auto;
+    border: 2px solid var(--tinta);
+    background: var(--superficie);
+    box-shadow: 3px 3px 0 var(--tinta);
+    text-align: left;
+  }
+  .botao-tema:active {
+    transform: translate(3px, 3px);
+    box-shadow: none;
+  }
   .lateral .ativo {
     background: var(--tinta);
-    color: var(--branco);
+    color: var(--inverso);
   }
   .conteudo {
     margin-left: calc(220px + max(2rem, (100vw - 220px - 720px) / 2));

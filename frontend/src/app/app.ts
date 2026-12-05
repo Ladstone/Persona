@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { PersonaStore } from './persona.store';
+import { TemaService } from './tema';
 
 interface Secao {
   rota: string;
@@ -20,9 +21,11 @@ interface Secao {
 export class App {
   private readonly router = inject(Router);
   protected readonly store = inject(PersonaStore);
+  protected readonly tema = inject(TemaService);
 
   protected readonly secoes: Secao[] = [
     { rota: '/', nome: 'Calendário', icone: 'M4 6h16v14H4zM4 10h16M9 3v5M15 3v5M8 14h2M14 14h2M8 17h2', movel: true },
+    { rota: '/academia', nome: 'Academia', icone: 'M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12', movel: true },
     { rota: '/estudo', nome: 'Estudo', icone: 'M3 8l9-4 9 4-9 4zM7 10v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5', movel: true },
     { rota: '/livros', nome: 'Livros', icone: 'M5 4h6a2 2 0 012 2v14a2 2 0 00-2-2H5zM19 4h-6a2 2 0 00-2 2v14a2 2 0 012-2h6z', movel: true },
     { rota: '/filmes', nome: 'Filmes', icone: 'M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4', movel: true },

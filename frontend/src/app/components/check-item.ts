@@ -33,7 +33,7 @@ import { Component, input, output } from '@angular/core';
       height: 26px;
       border: 2px solid var(--tinta);
       border-radius: 0;
-      background: var(--branco);
+      background: var(--superficie);
       display: grid;
       place-items: center;
       padding: 0;
@@ -59,7 +59,7 @@ import { Component, input, output } from '@angular/core';
       padding: 0 0.15em;
       border-radius: 0;
     }
-    :host(.feito) .titulo { background-size: 100% 70%; }
+    :host(.feito) .titulo { background-size: 100% 70%; color: var(--sobre-cor); }
     .detalhe {
       font-variation-settings: 'CASL' 1;
       font-weight: 700;

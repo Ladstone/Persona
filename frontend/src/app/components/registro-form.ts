@@ -92,7 +92,7 @@ export type Registro = Leitura | Filme | Sessao | Compromisso;
       border: 2px solid var(--tinta);
       border-left: 8px solid var(--cor);
       border-radius: 0;
-      background: var(--branco);
+      background: var(--superficie);
     }
     .linha { display: flex; align-items: center; gap: 0.6rem; }
     .data { width: auto; }

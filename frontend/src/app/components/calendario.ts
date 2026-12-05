@@ -46,13 +46,13 @@ import { CATEGORIAS, Categoria, PersonaStore, iso } from '../persona.store';
       padding: 0.3rem 0.15rem 0.35rem;
       border: 2px solid var(--tinta);
       border-radius: 0;
-      background: var(--branco);
+      background: var(--superficie);
     }
     .num { font-weight: 700; font-size: 0.9rem; }
     .dia.hoje { background: var(--vermelho); color: var(--branco); }
     .dia.hoje .num { font-weight: 900; }
     .dia.sel { border-width: 3px; box-shadow: 3px 3px 0 var(--tinta); transform: translate(-1px, -1px); }
-    .dia.futuro { border-color: #b9a9a6; }
+    .dia.futuro { border-color: var(--apagado); }
     .dia.futuro .num { color: var(--grafite); font-weight: 500; }
     .dia.futuro.sel { border-color: var(--tinta); }
     .marcas { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-height: 7px; }

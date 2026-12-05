@@ -10,7 +10,7 @@ import { Component, computed, input } from '@angular/core';
       height: 14px;
       border: 2px solid var(--tinta);
       border-radius: 0;
-      background: var(--branco);
+      background: var(--superficie);
       overflow: hidden;
     }
     .tinta {

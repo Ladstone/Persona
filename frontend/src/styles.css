@@ -8,12 +8,30 @@
   --grafite: #4d4545;
   --marca: #ffc9c2; /* destaque claro com texto preto */
   --marca-rosa: #ffc9c2;
-  --branco: #ffffff;
+  --branco: #ffffff; /* texto sobre vermelho */
+  --superficie: #ffffff; /* fundo dos blocos */
+  --inverso: #ffffff; /* texto sobre fundo preto */
+  --sobre-cor: #000000; /* texto sobre marca-texto e cores das categorias */
+  --apagado: #b9a9a6; /* bordas de dias futuros */
   --sombra: 4px 4px 0 var(--tinta);
+  color-scheme: light;
 
   --fonte: 'Rubik', system-ui, sans-serif;
   --raio: 0;
   --nav-h: 64px;
+}
+
+/* modo escuro: mesma paleta, invertida */
+:root[data-tema='escuro'] {
+  --papel: #0e0b0b;
+  --superficie: #1b1616;
+  --tinta: #fff4f2;
+  --inverso: #0e0b0b;
+  --tinta-clara: #ff6b75;
+  --grafite: #bfb2b0;
+  --pauta: #4d3d3b;
+  --apagado: #5c4f4d;
+  color-scheme: dark;
 }
 
 *,
@@ -87,7 +105,7 @@ button {
 
 /* folha: bloco branco com borda grossa e sombra dura */
 .folha {
-  background: var(--branco);
+  background: var(--superficie);
   border: 3px solid var(--tinta);
   box-shadow: 5px 5px 0 var(--tinta);
   padding: 1rem 1.1rem;
@@ -95,7 +113,7 @@ button {
 
 .btn {
   border: 2px solid var(--tinta);
-  background: var(--branco);
+  background: var(--superficie);
   box-shadow: 3px 3px 0 var(--tinta);
   padding: 0.45rem 1rem;
   font-weight: 700;
@@ -114,7 +132,7 @@ button {
   border: 2px solid var(--tinta);
   border-radius: var(--raio);
   padding: 0.55rem 0.75rem;
-  background: var(--branco);
+  background: var(--superficie);
 }
 .campo:focus {
   outline: 3px solid var(--vermelho);
@@ -124,6 +142,7 @@ button {
 /* marca-texto atrás do texto */
 .grifado {
   background: linear-gradient(transparent 15%, var(--marca) 15%, var(--marca) 85%, transparent 85%);
+  color: var(--sobre-cor);
   padding: 0 0.15em;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;

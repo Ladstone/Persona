@@ -22,8 +22,9 @@
   border-radius: 0;
 }
 .abas .ativa {
-  color: var(--tinta);
+  color: var(--sobre-cor);
   background: var(--marca);
+  color: var(--sobre-cor);
 }
 .vazio {
   padding: 1rem 0;
@@ -42,7 +43,7 @@ img,
   object-fit: cover;
   border: 2px solid var(--tinta);
   border-radius: 0;
-  background: var(--branco);
+  background: var(--superficie);
 }
 .capa-falsa {
   display: grid;
@@ -52,6 +53,7 @@ img,
   font-size: 0.8rem;
   font-weight: 700;
   background: var(--marca);
+  color: var(--sobre-cor);
 }
 .info {
   flex: 1;
