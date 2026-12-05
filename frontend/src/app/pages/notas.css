@@ -15,13 +15,14 @@
 }
 .tag {
   border: 2px solid var(--tinta);
-  background: var(--branco);
+  background: var(--superficie);
   border-radius: 0;
   padding: 0.15rem 0.7rem;
   font-weight: 600;
 }
 .tag.ativa {
   background: var(--marca);
+  color: var(--sobre-cor);
 }
 .nota {
   display: grid;
@@ -30,6 +31,17 @@
 }
 .rodape {
   font-size: 0.9rem;
+}
+.tags-nota {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.etiqueta {
+  padding: 0 0.45rem;
+  border: 1.5px solid var(--tinta);
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 .form {
   display: grid;

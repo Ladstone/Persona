@@ -2,12 +2,12 @@ import { Component, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Meta, PersonaStore } from '../persona.store';
-import { Apagar } from '../components/apagar';
+import { MenuAcoes } from '../components/menu-acoes';
 import { Progresso } from '../components/progresso';
 
 @Component({
   selector: 'app-metas',
-  imports: [FormsModule, NgTemplateOutlet, Apagar, Progresso],
+  imports: [FormsModule, NgTemplateOutlet, MenuAcoes, Progresso],
   styleUrl: './metas.css',
   template: `
     <div class="cab">
@@ -29,18 +29,9 @@ import { Progresso } from '../components/progresso';
           <div class="linha">
             <h2>{{ m.titulo }}</h2>
             <p class="casual num"><strong>{{ fmt(m.atual) }}</strong> / {{ fmt(m.alvo) }}</p>
+            <app-menu-acoes [oque]="m.titulo" (editar)="abrir(m)" (apagar)="store.apagarMeta(m.id)" />
           </div>
           <app-progresso [atual]="m.atual" [alvo]="m.alvo" />
-          <div class="ajuste">
-            <span class="acoes">
-              <button class="acao" (click)="abrir(m)">Editar</button>
-              <app-apagar [oque]="m.titulo" (apagar)="store.apagarMeta(m.id)" />
-            </span>
-            <span class="botoes">
-              <button class="btn" [attr.aria-label]="'Diminuir ' + m.titulo" (click)="store.ajustarMeta(m.id, -1)">−1</button>
-              <button class="btn" [attr.aria-label]="'Aumentar ' + m.titulo" (click)="store.ajustarMeta(m.id, 1)">+1</button>
-            </span>
-          </div>
         </section>
       }
     } @empty {

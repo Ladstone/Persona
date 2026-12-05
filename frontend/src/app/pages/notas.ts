@@ -1,11 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Nota, PersonaStore } from '../persona.store';
-import { Apagar } from '../components/apagar';
+import { MenuAcoes } from '../components/menu-acoes';
 
 @Component({
   selector: 'app-notas',
-  imports: [FormsModule, Apagar],
+  imports: [FormsModule, MenuAcoes],
   styleUrl: './notas.css',
   template: `
     <div class="cab">
@@ -31,7 +31,7 @@ import { Apagar } from '../components/apagar';
     <div class="tags">
       @for (t of tags(); track t) {
         <button class="tag" [class.ativa]="tagAtiva() === t" [attr.aria-pressed]="tagAtiva() === t" (click)="tagAtiva.set(tagAtiva() === t ? null : t)">
-          #{{ t }}
+          {{ t }}
         </button>
       }
     </div>
@@ -41,14 +41,13 @@ import { Apagar } from '../components/apagar';
         <h2>{{ n.titulo }}</h2>
         <p class="texto">{{ n.conteudo }}</p>
         <div class="rodape">
-          <span>
+          <span class="tags-nota">
             @for (t of n.tags; track t) {
-              <span class="muted">#{{ t }} </span>
+              <span class="etiqueta">{{ t }}</span>
             }
           </span>
           <span class="acoes">
-            <button class="acao" (click)="abrir(n)">Editar</button>
-            <app-apagar [oque]="n.titulo" (apagar)="store.apagarNota(n.id)" />
+            <app-menu-acoes [oque]="n.titulo" (editar)="abrir(n)" (apagar)="store.apagarNota(n.id)" />
           </span>
         </div>
       </article>

@@ -14,20 +14,15 @@
 }
 .linha {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.linha h2 {
+  flex: 1;
 }
 .num strong {
   font-size: 1.4rem;
   font-weight: 800;
-}
-.ajuste {
-  display: flex;
-  gap: 0.5rem;
-  justify-content: space-between;
-  align-items: center;
 }
 .form {
   display: grid;
@@ -47,23 +42,4 @@
   display: flex;
   justify-content: flex-end;
   gap: 0.5rem;
-}
-.botoes {
-  display: inline-flex;
-  gap: 0.5rem;
-}
-.acoes {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-.acao {
-  border: 0;
-  background: none;
-  padding: 0.1rem 0.25rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--grafite);
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
