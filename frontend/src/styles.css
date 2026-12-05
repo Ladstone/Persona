@@ -1,0 +1,143 @@
+:root {
+  --papel: #f7f9fb;
+  --pauta: #d6e2ee;
+  --tinta: #233a8c;
+  --tinta-clara: #4a5fae;
+  --grafite: #5b6573;
+  --marca: #f5e663;
+  --marca-rosa: #f4a6c6;
+  --branco: #ffffff;
+
+  --fonte: 'Recursive', system-ui, sans-serif;
+  --raio: 6px;
+  --nav-h: 64px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--fonte);
+  font-variation-settings: 'CASL' 0;
+  color: var(--tinta);
+  background: var(--papel);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-size: 16px;
+  line-height: 1.5;
+  /* quadriculado */
+  background-image:
+    linear-gradient(var(--pauta) 1px, transparent 1px),
+    linear-gradient(90deg, var(--pauta) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-attachment: fixed;
+}
+
+h1,
+h2,
+h3 {
+  font-variation-settings: 'CASL' 1;
+  font-weight: 700;
+  line-height: 1.15;
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(2rem, 7vw, 3rem);
+}
+h2 {
+  font-size: 1.35rem;
+}
+h3 {
+  font-size: 1.05rem;
+}
+
+p {
+  margin: 0;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.muted {
+  color: var(--grafite);
+}
+
+.casual {
+  font-variation-settings: 'CASL' 1;
+}
+
+/* folha: superfície branca sobre o quadriculado */
+.folha {
+  background: var(--branco);
+  border: 1.5px solid var(--tinta);
+  border-radius: var(--raio);
+  padding: 1rem 1.1rem;
+}
+
+.btn {
+  border: 1.5px solid var(--tinta);
+  background: var(--branco);
+  border-radius: 999px;
+  padding: 0.45rem 1rem;
+  font-weight: 600;
+}
+.btn-primario {
+  background: var(--tinta);
+  color: var(--branco);
+}
+.btn:active {
+  transform: translateY(1px);
+}
+
+.campo {
+  width: 100%;
+  border: 1.5px solid var(--pauta);
+  border-radius: var(--raio);
+  padding: 0.55rem 0.75rem;
+  background: var(--branco);
+}
+.campo:focus {
+  border-color: var(--tinta);
+  outline: none;
+}
+
+/* marca-texto atrás do texto */
+.grifado {
+  background: linear-gradient(transparent 15%, var(--marca) 15%, var(--marca) 85%, transparent 85%);
+  border-radius: 3px;
+  padding: 0 0.15em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
