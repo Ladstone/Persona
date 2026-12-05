@@ -1,19 +1,22 @@
+import logging
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api import importar_jogos, router
 from app.db import init_db
+
+logging.basicConfig(level=logging.INFO)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    # atualiza os jogos ao iniciar (se a última vez foi há mais de um dia), sem atrasar a subida
+    threading.Thread(target=importar_jogos, daemon=True).start()
     yield
 
 
 app = FastAPI(title="Persona API", lifespan=lifespan)
-
-
-@app.get("/api/health")
-def health():
-    return {"status": "ok"}
+app.include_router(router)
