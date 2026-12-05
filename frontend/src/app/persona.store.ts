@@ -27,6 +27,11 @@ export const CATEGORIAS: Record<Categoria, { nome: string; cor: string }> = {
   jogo: { nome: 'Jogos', cor: '#c3c9d4' },
   habitos: { nome: 'Checklist', cor: '#cdb4f5' },
 };
+// escudos dos times, mostrados nos dias de jogo
+export const TIMES: Record<'nets' | 'santa-cruz', { nome: string; logo: string }> = {
+  nets: { nome: 'Brooklyn Nets', logo: 'logos/nets.png' },
+  'santa-cruz': { nome: 'Santa Cruz', logo: 'logos/santa-cruz.png' },
+};
 export const LISTA_CATEGORIAS = Object.keys(CATEGORIAS) as Categoria[];
 
 export type StatusLivro = 'lendo' | 'quero ler' | 'lido';
@@ -498,11 +503,5 @@ export class PersonaStore {
   }
   apagarMeta(id: number) {
     return this.apagarDe(this.metas, `/api/metas/${id}`, id);
-  }
-  async ajustarMeta(id: number, delta: number) {
-    const meta = this.metas().find((m) => m.id === id);
-    if (!meta) return;
-    const novo = await this.chamar(this.patch<Meta>(`/api/metas/${id}`, { atual: Math.max(0, meta.atual + delta) }));
-    if (novo) this.metas.update((l) => l.map((m) => (m.id === id ? novo : m)));
   }
 }

@@ -4,22 +4,23 @@ import { Calendario } from '../components/calendario';
 import { CheckItem } from '../components/check-item';
 import { Estrelas } from '../components/estrelas';
 import { Registro, RegistroForm, TipoRegistro } from '../components/registro-form';
-import { Apagar } from '../components/apagar';
+import { MenuAcoes } from '../components/menu-acoes';
 import { FormsModule } from '@angular/forms';
-import { Jogo } from '../persona.store';
+import { Jogo, TIMES } from '../persona.store';
 
 type TipoForm = TipoRegistro;
 
 // Página principal: calendário do mês + painel do dia selecionado, onde tudo é registrado.
 @Component({
   selector: 'app-inicio',
-  imports: [Calendario, CheckItem, Estrelas, RegistroForm, Apagar, FormsModule],
+  imports: [Calendario, CheckItem, Estrelas, RegistroForm, MenuAcoes, FormsModule],
   templateUrl: './inicio.html',
   styleUrl: './inicio.css',
 })
 export class Inicio {
   protected readonly store = inject(PersonaStore);
   protected readonly categorias = CATEGORIAS;
+  protected readonly times = TIMES;
   protected readonly listaCategorias = LISTA_CATEGORIAS;
   protected readonly tiposForm: TipoForm[] = ['leitura', 'filme', 'estudo', 'compromisso'];
 

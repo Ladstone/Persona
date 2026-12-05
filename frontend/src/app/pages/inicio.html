@@ -77,6 +77,7 @@
       <ul class="registros">
         @for (j of dia().jogos; track j.id) {
           <li [style.--cor]="categorias.jogo.cor">
+            <img class="escudo-jogo" [src]="times[j.time].logo" [alt]="times[j.time].nome" />
             <div class="conteudo">
               <strong class="casual">{{ j.hora }}</strong> {{ placar(j) }}
               <span class="muted"> {{ j.competicao }}</span>
@@ -95,8 +96,7 @@
                 }
               </div>
               <div class="acoes">
-                <button class="acao" (click)="editar('compromisso', c)">Editar</button>
-                <app-apagar [oque]="c.titulo" (apagar)="store.apagarCompromisso(c.id)" />
+                <app-menu-acoes [oque]="c.titulo" (editar)="editar('compromisso', c)" (apagar)="store.apagarCompromisso(c.id)" />
               </div>
             }
           </li>
@@ -105,7 +105,7 @@
           <li [style.--cor]="categorias.academia.cor">
             <div class="conteudo">Fui à academia</div>
             <div class="acoes">
-              <app-apagar oque="academia" (apagar)="store.alternarAcademia(selecionado())" />
+              <app-menu-acoes [editavel]="false" oque="academia" (apagar)="store.alternarAcademia(selecionado())" />
             </div>
           </li>
         }
@@ -125,10 +125,7 @@
                 }
               </div>
               <div class="acoes">
-                @if (!l.terminou) {
-                  <button class="acao" (click)="editar('leitura', l)">Editar</button>
-                }
-                <app-apagar oque="leitura" (apagar)="store.apagarLeitura(l.id)" />
+                <app-menu-acoes oque="leitura" [editavel]="!l.terminou" (editar)="editar('leitura', l)" (apagar)="store.apagarLeitura(l.id)" />
               </div>
             }
           </li>
@@ -148,8 +145,7 @@
                 }
               </div>
               <div class="acoes">
-                <button class="acao" (click)="editar('filme', f)">Editar</button>
-                <app-apagar [oque]="f.titulo" (apagar)="store.apagarFilme(f.id)" />
+                <app-menu-acoes [oque]="f.titulo" (editar)="editar('filme', f)" (apagar)="store.apagarFilme(f.id)" />
               </div>
             }
           </li>
@@ -166,8 +162,7 @@
                 }
               </div>
               <div class="acoes">
-                <button class="acao" (click)="editar('estudo', s)">Editar</button>
-                <app-apagar oque="estudo" (apagar)="store.apagarEstudo(s.id)" />
+                <app-menu-acoes oque="estudo" (editar)="editar('estudo', s)" (apagar)="store.apagarEstudo(s.id)" />
               </div>
             }
           </li>
@@ -189,7 +184,7 @@
             <li>
               <input #nome class="campo" [value]="item.titulo" [attr.aria-label]="'Nome de ' + item.titulo" (change)="renomear(item.id, item.titulo, nome.value)" />
               <span class="muted freq">{{ item.frequencia === 'diario' ? 'todo dia' : 'todo mês' }}</span>
-              <app-apagar [oque]="item.titulo" (apagar)="store.removerItem(item.id)" />
+              <app-menu-acoes [editavel]="false" [oque]="item.titulo" (apagar)="store.removerItem(item.id)" />
             </li>
           }
         </ul>
@@ -262,6 +257,7 @@
             <button class="link-dia" (click)="irPara(j.data)">
               <span class="quando">{{ quando(j.data) }}</span>
               <strong class="casual hora jogo">{{ j.hora }}</strong>
+              <img class="escudo-mini" [src]="times[j.time].logo" alt="" />
               <span class="nome">{{ j.mandante }} x {{ j.visitante }}</span>
             </button>
           </li>

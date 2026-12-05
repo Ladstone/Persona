@@ -49,6 +49,7 @@
 }
 .proximos .hora {
   background: var(--marca-rosa);
+  color: var(--sobre-cor);
   padding: 0 0.3em;
   border-radius: 0;
 }
@@ -105,7 +106,7 @@
   box-shadow: 3px 3px 0 var(--tinta);
   border: 2px solid var(--tinta);
   border-radius: 0;
-  background: var(--branco);
+  background: var(--superficie);
   font-size: 1.3rem;
   line-height: 1;
 }
@@ -127,7 +128,7 @@
   align-items: center;
   gap: 0.35rem;
   border: 2px solid var(--tinta);
-  background: var(--branco);
+  background: var(--superficie);
   border-radius: 0;
   padding: 0.2rem 0.7rem;
   font-weight: 700;
@@ -141,6 +142,7 @@
 }
 .chip.ativo {
   background: var(--cor);
+  color: var(--sobre-cor);
 }
 .chip.apagado {
   opacity: 0.45;
@@ -208,7 +210,7 @@
   border: 2px solid var(--tinta);
   border-left: 10px solid var(--cor);
   padding-right: 0.5rem;
-  background: var(--branco);
+  background: var(--superficie);
 }
 .registros li > app-registro-form {
   flex: 1 1 100%;
@@ -290,4 +292,23 @@
 .lista {
   margin: 0;
   padding: 0;
+}
+.escudo-jogo,
+.escudo-mini {
+  flex: none;
+  object-fit: contain;
+}
+.escudo-jogo {
+  width: 36px;
+  height: 36px;
+  align-self: center;
+}
+.escudo-mini {
+  width: 26px;
+  height: 26px;
+  align-self: center;
+}
+.registros li:has(.escudo-jogo) {
+  justify-content: flex-start;
+  align-items: center;
 }
