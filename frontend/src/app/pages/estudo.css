@@ -42,8 +42,8 @@ h1 {
 }
 .barra {
   height: 14px;
-  border: 1.5px solid var(--tinta);
-  border-radius: 999px;
+  border: 2px solid var(--tinta);
+  border-radius: 0;
   background: var(--branco);
   overflow: hidden;
 }

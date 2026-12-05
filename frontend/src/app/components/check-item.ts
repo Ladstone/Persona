@@ -32,7 +32,7 @@ import { Component, input, output } from '@angular/core';
       width: 26px;
       height: 26px;
       border: 2px solid var(--tinta);
-      border-radius: 5px;
+      border-radius: 0;
       background: var(--branco);
       display: grid;
       place-items: center;
@@ -57,7 +57,7 @@ import { Component, input, output } from '@angular/core';
       background-size: 0% 70%;
       transition: background-size 0.35s ease-out;
       padding: 0 0.15em;
-      border-radius: 3px;
+      border-radius: 0;
     }
     :host(.feito) .titulo { background-size: 100% 70%; }
     .detalhe {

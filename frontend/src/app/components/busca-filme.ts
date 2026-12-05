@@ -51,8 +51,8 @@ import { FilmeEncontrado, PersonaStore } from '../persona.store';
       list-style: none;
       max-height: 280px;
       overflow-y: auto;
-      border: 1.5px solid var(--pauta);
-      border-radius: var(--raio);
+      border: 2px solid var(--pauta);
+      border-radius: 0;
       background: var(--branco);
     }
     .resultados li + li { border-top: 1px dashed var(--pauta); }
@@ -67,7 +67,7 @@ import { FilmeEncontrado, PersonaStore } from '../persona.store';
       padding: 0.4rem 0.5rem;
     }
     .resultados button:hover { background: var(--papel); }
-    img, .sem-poster { width: 34px; height: 51px; object-fit: cover; border-radius: 2px; flex: none; background: var(--pauta); }
+    img, .sem-poster { width: 34px; height: 51px; object-fit: cover; border-radius: 0; flex: none; background: var(--pauta); }
     .original { display: block; font-size: 0.8rem; }
   `,
 })

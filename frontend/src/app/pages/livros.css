@@ -11,7 +11,7 @@
   display: flex;
   gap: 0.25rem;
   margin-bottom: 1.25rem;
-  border-bottom: 1.5px solid var(--tinta);
+  border-bottom: 2px solid var(--tinta);
 }
 .abas button {
   border: 0;
@@ -19,7 +19,7 @@
   padding: 0.5rem 0.8rem;
   font-weight: 600;
   color: var(--grafite);
-  border-radius: var(--raio) var(--raio) 0 0;
+  border-radius: 0;
 }
 .abas .ativa {
   color: var(--tinta);
@@ -40,8 +40,8 @@ img,
   width: 80px;
   height: 120px;
   object-fit: cover;
-  border: 1.5px solid var(--tinta);
-  border-radius: 3px;
+  border: 2px solid var(--tinta);
+  border-radius: 0;
   background: var(--branco);
 }
 .capa-falsa {

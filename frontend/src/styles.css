@@ -1,15 +1,18 @@
 :root {
-  --papel: #f7f9fb;
-  --pauta: #d6e2ee;
-  --tinta: #233a8c;
-  --tinta-clara: #4a5fae;
-  --grafite: #5b6573;
-  --marca: #f5e663;
-  --marca-rosa: #f4a6c6;
+  /* neo-brutalista tricolor: vermelho, preto e branco */
+  --papel: #fff4f2;
+  --pauta: #e6bdb6; /* linhas tracejadas e detalhes discretos */
+  --tinta: #000000;
+  --vermelho: #d7192a; /* fundos com texto branco */
+  --tinta-clara: #b3121f; /* texto em vermelho */
+  --grafite: #4d4545;
+  --marca: #ffc9c2; /* destaque claro com texto preto */
+  --marca-rosa: #ffc9c2;
   --branco: #ffffff;
+  --sombra: 4px 4px 0 var(--tinta);
 
-  --fonte: 'Recursive', system-ui, sans-serif;
-  --raio: 6px;
+  --fonte: 'Rubik', system-ui, sans-serif;
+  --raio: 0;
   --nav-h: 64px;
 }
 
@@ -32,20 +35,14 @@ body {
   min-height: 100dvh;
   font-size: 16px;
   line-height: 1.5;
-  /* quadriculado */
-  background-image:
-    linear-gradient(var(--pauta) 1px, transparent 1px),
-    linear-gradient(90deg, var(--pauta) 1px, transparent 1px);
-  background-size: 24px 24px;
-  background-attachment: fixed;
 }
 
 h1,
 h2,
 h3 {
   font-variation-settings: 'CASL' 1;
-  font-weight: 700;
-  line-height: 1.15;
+  font-weight: 900;
+  line-height: 1.1;
   margin: 0;
 }
 
@@ -76,9 +73,8 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid var(--tinta);
+  outline: 3px solid var(--vermelho);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
 .muted {
@@ -89,45 +85,45 @@ button {
   font-variation-settings: 'CASL' 1;
 }
 
-/* folha: superfície branca sobre o quadriculado */
+/* folha: bloco branco com borda grossa e sombra dura */
 .folha {
   background: var(--branco);
-  border: 1.5px solid var(--tinta);
-  border-radius: var(--raio);
+  border: 3px solid var(--tinta);
+  box-shadow: 5px 5px 0 var(--tinta);
   padding: 1rem 1.1rem;
 }
 
 .btn {
-  border: 1.5px solid var(--tinta);
+  border: 2px solid var(--tinta);
   background: var(--branco);
-  border-radius: 999px;
+  box-shadow: 3px 3px 0 var(--tinta);
   padding: 0.45rem 1rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 .btn-primario {
-  background: var(--tinta);
+  background: var(--vermelho);
   color: var(--branco);
 }
 .btn:active {
-  transform: translateY(1px);
+  transform: translate(3px, 3px);
+  box-shadow: none;
 }
 
 .campo {
   width: 100%;
-  border: 1.5px solid var(--pauta);
+  border: 2px solid var(--tinta);
   border-radius: var(--raio);
   padding: 0.55rem 0.75rem;
   background: var(--branco);
 }
 .campo:focus {
-  border-color: var(--tinta);
-  outline: none;
+  outline: 3px solid var(--vermelho);
+  outline-offset: 0;
 }
 
 /* marca-texto atrás do texto */
 .grifado {
   background: linear-gradient(transparent 15%, var(--marca) 15%, var(--marca) 85%, transparent 85%);
-  border-radius: 3px;
   padding: 0 0.15em;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;

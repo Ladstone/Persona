@@ -38,7 +38,7 @@ svg {
   padding-bottom: env(safe-area-inset-bottom);
   display: flex;
   background: var(--branco);
-  border-top: 1.5px solid var(--tinta);
+  border-top: 3px solid var(--tinta);
   z-index: 10;
 }
 .inferior .link {
@@ -50,9 +50,18 @@ svg {
   gap: 2px;
   font-size: 0.72rem;
 }
+.inferior .ativo {
+  color: var(--tinta);
+  font-weight: 700;
+}
 .inferior .ativo svg {
-  background: var(--marca);
-  border-radius: 6px;
+  background: var(--vermelho);
+  color: var(--branco);
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+  box-sizing: content-box;
+  padding: 2px 8px;
+  margin-bottom: 4px;
 }
 
 /* desktop: trilho lateral */
@@ -69,23 +78,28 @@ svg {
     width: 220px;
     padding: 1.5rem 1rem;
     background: var(--branco);
-    border-right: 1.5px solid var(--tinta);
+    border-right: 3px solid var(--tinta);
   }
   .marca {
     font-size: 1.7rem;
-    font-weight: 800;
-    margin-bottom: 1.25rem;
-    padding-left: 0.6rem;
+    font-weight: 900;
+    margin-bottom: 1.5rem;
+    padding: 0.35rem 0.6rem;
+    background: var(--vermelho);
+    color: var(--branco);
+    border: 3px solid var(--tinta);
+    box-shadow: var(--sombra);
   }
   .lateral .link {
     display: flex;
     align-items: center;
     gap: 0.7rem;
     padding: 0.5rem 0.6rem;
-    border-radius: var(--raio);
+    border-radius: 0;
   }
   .lateral .ativo {
-    background: var(--marca);
+    background: var(--tinta);
+    color: var(--branco);
   }
   .conteudo {
     margin-left: calc(220px + max(2rem, (100vw - 220px - 720px) / 2));
@@ -104,9 +118,11 @@ svg {
   gap: 1rem;
   margin-bottom: 1.25rem;
   padding: 0.75rem 1rem;
-  background: var(--marca-rosa);
-  border: 1.5px solid var(--tinta);
-  border-radius: var(--raio);
+  background: var(--vermelho);
+  color: var(--branco);
+  border: 3px solid var(--tinta);
+  box-shadow: var(--sombra);
+  border-radius: 0;
   font-weight: 600;
 }
 .carregando {

@@ -8,15 +8,15 @@ import { Component, computed, input } from '@angular/core';
     :host {
       display: block;
       height: 14px;
-      border: 1.5px solid var(--tinta);
-      border-radius: 999px;
+      border: 2px solid var(--tinta);
+      border-radius: 0;
       background: var(--branco);
       overflow: hidden;
     }
     .tinta {
       height: 100%;
-      background: var(--marca);
-      border-right: 1.5px solid var(--tinta);
+      background: var(--vermelho);
+      border-right: 2px solid var(--tinta);
       transition: width 0.4s ease-out;
     }
   `,

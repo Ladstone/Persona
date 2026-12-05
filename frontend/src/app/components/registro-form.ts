@@ -89,9 +89,9 @@ export type Registro = Leitura | Filme | Sessao | Compromisso;
       gap: 0.5rem;
       padding: 0.85rem;
       margin-top: 0.75rem;
-      border: 1.5px solid var(--tinta);
+      border: 2px solid var(--tinta);
       border-left: 8px solid var(--cor);
-      border-radius: var(--raio);
+      border-radius: 0;
       background: var(--branco);
     }
     .linha { display: flex; align-items: center; gap: 0.6rem; }
@@ -101,7 +101,7 @@ export type Registro = Leitura | Filme | Sessao | Compromisso;
     .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
     .minutos { display: flex; align-items: center; gap: 0.4rem; }
     .filme-escolhido { display: flex; gap: 0.5rem; align-items: center; }
-    .filme-escolhido img { width: 40px; height: 60px; object-fit: cover; border-radius: 2px; }
+    .filme-escolhido img { width: 40px; height: 60px; object-fit: cover; border-radius: 0; }
     textarea { resize: vertical; }
     .acoes { display: flex; justify-content: flex-end; gap: 0.5rem; }
   `,

@@ -33,8 +33,8 @@ app-registro-form {
   width: 64px;
   height: 96px;
   object-fit: cover;
-  border: 1.5px solid var(--tinta);
-  border-radius: 3px;
+  border: 2px solid var(--tinta);
+  border-radius: 0;
   flex: none;
 }
 .info {

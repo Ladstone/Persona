@@ -44,26 +44,24 @@ import { CATEGORIAS, Categoria, PersonaStore, iso } from '../persona.store';
       align-items: center;
       justify-content: space-between;
       padding: 0.3rem 0.15rem 0.35rem;
-      border: 1px solid var(--pauta);
-      border-radius: 6px;
+      border: 2px solid var(--tinta);
+      border-radius: 0;
       background: var(--branco);
     }
-    .num { font-weight: 600; font-size: 0.9rem; }
-    .dia.hoje .num {
-      font-variation-settings: 'CASL' 1;
-      font-weight: 800;
-      text-decoration: underline 2px;
-      text-underline-offset: 3px;
-    }
-    .dia.sel { border: 2px solid var(--tinta); box-shadow: 2px 2px 0 var(--tinta); }
-    .dia.futuro .num { color: var(--grafite); font-weight: 400; }
+    .num { font-weight: 700; font-size: 0.9rem; }
+    .dia.hoje { background: var(--vermelho); color: var(--branco); }
+    .dia.hoje .num { font-weight: 900; }
+    .dia.sel { border-width: 3px; box-shadow: 3px 3px 0 var(--tinta); transform: translate(-1px, -1px); }
+    .dia.futuro { border-color: #b9a9a6; }
+    .dia.futuro .num { color: var(--grafite); font-weight: 500; }
+    .dia.futuro.sel { border-color: var(--tinta); }
     .marcas { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-height: 7px; }
-    .marca { width: 7px; height: 7px; border-radius: 50%; outline: 1px solid rgba(35, 58, 140, 0.35); }
+    .marca { width: 7px; height: 7px; border-radius: 0; outline: 1px solid var(--tinta); }
     /* telas largas: cada registro vira um traço de marca-texto */
     @media (min-width: 700px) {
       .dia { aspect-ratio: 1.15 / 1; padding: 0.3rem 0.4rem 0.4rem; }
       .marcas { flex-direction: column; flex-wrap: nowrap; width: 100%; gap: 3px; }
-      .marca { width: 100%; height: 6px; border-radius: 3px; }
+      .marca { width: 100%; height: 6px; border-radius: 0; }
     }
   `,
 })
