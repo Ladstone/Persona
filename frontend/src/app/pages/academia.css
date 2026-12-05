@@ -1,0 +1,237 @@
+:host {
+  display: block;
+}
+.topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+.hoje {
+  min-height: 44px;
+  background: var(--vermelho);
+  color: var(--branco);
+}
+.hoje.feito {
+  background: var(--tinta);
+  color: var(--inverso);
+}
+
+.resumo {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+.numero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.7rem 0.8rem;
+  background: var(--superficie);
+  border: 3px solid var(--tinta);
+  box-shadow: var(--sombra);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.numero .valor {
+  font-size: 1.7rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.numero small {
+  font-size: 0.55em;
+  font-weight: 700;
+}
+.numero.destaque {
+  background: var(--vermelho);
+  color: var(--branco);
+}
+@media (max-width: 560px) {
+  .resumo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.bloco {
+  margin-bottom: 1.5rem;
+}
+.cab {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.cab .muted {
+  font-size: 0.88rem;
+}
+
+/* mês atual */
+.mes {
+  max-width: 30rem;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.dsem {
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.dia {
+  aspect-ratio: 1;
+  border: 2px solid var(--tinta);
+  background: var(--superficie);
+  font-weight: 700;
+}
+.dia.fui {
+  background: var(--vermelho);
+  color: var(--branco);
+}
+.dia.hoje {
+  border-width: 3px;
+  box-shadow: 3px 3px 0 var(--tinta);
+}
+.dia:disabled {
+  border-color: var(--apagado);
+  color: var(--grafite);
+  cursor: default;
+}
+
+/* gráfico de dias por mês */
+.ano {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.nome-ano {
+  font-weight: 900;
+  font-size: 1.1rem;
+  min-width: 3.2rem;
+  text-align: center;
+}
+.seta {
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--tinta);
+  background: var(--superficie);
+  box-shadow: 3px 3px 0 var(--tinta);
+  font-size: 1.3rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.seta:disabled {
+  opacity: 0.35;
+  box-shadow: none;
+  cursor: default;
+}
+.total-ano {
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+.grafico {
+  position: relative;
+  padding-left: 1.6rem;
+}
+.grade {
+  position: absolute;
+  inset: 0 0 1.6rem 1.6rem;
+  pointer-events: none;
+}
+.linha {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--pauta);
+}
+.rotulo-linha {
+  position: absolute;
+  left: -1.6rem;
+  top: -0.6rem;
+  width: 1.3rem;
+  text-align: right;
+  font-size: 0.72rem;
+  color: var(--grafite);
+}
+.barras {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 2px;
+  height: 190px;
+  border-bottom: 2px solid var(--tinta);
+}
+.coluna {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.trilho {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.barra {
+  width: min(70%, 28px);
+  background: var(--vermelho);
+  border: 2px solid var(--tinta);
+  border-bottom: 0;
+}
+.barra[style*='height: 0%'] {
+  border: 0;
+}
+.mes-nome {
+  position: relative;
+  top: 1.85rem;
+  height: 0;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.coluna.atual .mes-nome {
+  text-decoration: underline 2px;
+  text-underline-offset: 3px;
+}
+.dica {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -0.4rem);
+  z-index: 2;
+  white-space: nowrap;
+  padding: 0.15rem 0.45rem;
+  background: var(--tinta);
+  color: var(--inverso);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.tabela {
+  margin-top: 2.6rem;
+}
+.tabela summary {
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.tabela table {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 20rem;
+}
+.tabela th,
+.tabela td {
+  text-align: left;
+  padding: 0.3rem 0.5rem;
+  border-bottom: 1px dashed var(--pauta);
+}
+.tabela td:last-child,
+.tabela th:last-child {
+  text-align: right;
+}
