@@ -1,0 +1,508 @@
+// Estado do app, carregado da API (FastAPI) e mantido em signals.
+// Tudo que acontece num dia é um registro com data; o calendário da página inicial lê daqui.
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+export function iso(d: Date): string {
+  const x = new Date(d);
+  x.setMinutes(x.getMinutes() - x.getTimezoneOffset());
+  return x.toISOString().slice(0, 10);
+}
+function diasAtras(n: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return iso(d);
+}
+
+export type Categoria = 'academia' | 'leitura' | 'filme' | 'estudo' | 'compromisso' | 'jogo' | 'habitos';
+
+// categorias que aparecem no calendário, cada uma com sua cor de marca-texto
+export const CATEGORIAS: Record<Categoria, { nome: string; cor: string }> = {
+  academia: { nome: 'Academia', cor: '#9fd3f5' },
+  leitura: { nome: 'Leitura', cor: '#f5e663' },
+  filme: { nome: 'Filme', cor: '#f9c08a' },
+  estudo: { nome: 'Estudo', cor: '#a8e6a1' },
+  compromisso: { nome: 'Compromisso', cor: '#f4a6c6' },
+  jogo: { nome: 'Jogos', cor: '#c3c9d4' },
+  habitos: { nome: 'Checklist', cor: '#cdb4f5' },
+};
+export const LISTA_CATEGORIAS = Object.keys(CATEGORIAS) as Categoria[];
+
+export type StatusLivro = 'lendo' | 'quero ler' | 'lido';
+export interface Livro {
+  id: number;
+  titulo: string;
+  autor: string;
+  status: StatusLivro;
+  pagina: number;
+  paginas: number;
+  estrelas: number;
+  comentario: string;
+  capa: string;
+}
+export interface Leitura {
+  id: number;
+  data: string;
+  livro_id: number;
+  paginas: number;
+  terminou: boolean;
+}
+export interface Filme {
+  id: number;
+  data: string;
+  titulo: string;
+  ano: number | null;
+  poster: string;
+  tmdb_id: number | null;
+  estrelas: number;
+  comentario: string;
+}
+export interface Sessao {
+  id: number;
+  data: string;
+  materia: string;
+  minutos: number;
+  nota: string;
+}
+export interface TarefaEstudo {
+  id: number;
+  materia: string;
+  titulo: string;
+  feito: boolean;
+}
+export interface Compromisso {
+  id: number;
+  data: string;
+  titulo: string;
+  hora: string;
+  local: string;
+}
+export interface ItemChecklist {
+  id: number;
+  titulo: string;
+  frequencia: 'diario' | 'mensal';
+  feitos: ReadonlySet<string>;
+}
+
+export interface Jogo {
+  id: string;
+  time: 'nets' | 'santa-cruz';
+  inicio: string; // ISO em UTC
+  mandante: string;
+  visitante: string;
+  competicao: string;
+  placar_mandante: number | null;
+  placar_visitante: number | null;
+  encerrado: boolean;
+  // calculados no fuso do aparelho
+  data: string;
+  hora: string;
+}
+export interface LivroEncontrado {
+  titulo: string;
+  autor: string;
+  paginas: number;
+  ano: number | null;
+  capa: string;
+}
+export interface FilmeEncontrado {
+  tmdb_id: number;
+  titulo: string;
+  titulo_original: string;
+  ano: number | null;
+  poster: string;
+}
+
+// formato que a API devolve em GET /api/estado
+interface Estado {
+  academia: string[];
+  livros: Livro[];
+  leituras: Leitura[];
+  filmes: Filme[];
+  materias: string[];
+  sessoes: Sessao[];
+  tarefas: TarefaEstudo[];
+  compromissos: Compromisso[];
+  itens: (Omit<ItemChecklist, 'feitos'> & { feitos: string[] })[];
+  notas: Nota[];
+  metas: Meta[];
+}
+
+function comHorarioLocal(j: Omit<Jogo, 'data' | 'hora'>): Jogo {
+  const d = new Date(j.inicio.endsWith('Z') || j.inicio.includes('+') ? j.inicio : j.inicio + 'Z');
+  return { ...j, data: iso(d), hora: d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) };
+}
+export interface Nota {
+  id: number;
+  titulo: string;
+  conteudo: string;
+  tags: string[];
+  data: string;
+}
+export interface Meta {
+  id: number;
+  titulo: string;
+  atual: number;
+  alvo: number;
+}
+
+function alternarNoSet(set: ReadonlySet<string>, valor: string): Set<string> {
+  const novo = new Set(set);
+  novo.has(valor) ? novo.delete(valor) : novo.add(valor);
+  return novo;
+}
+
+@Injectable({ providedIn: 'root' })
+export class PersonaStore {
+  private readonly http = inject(HttpClient);
+  readonly hoje = iso(new Date());
+
+  readonly carregando = signal(true);
+  readonly erro = signal<string | null>(null);
+
+  readonly academia = signal<ReadonlySet<string>>(new Set());
+  readonly livros = signal<Livro[]>([]);
+  readonly leituras = signal<Leitura[]>([]);
+  readonly filmes = signal<Filme[]>([]);
+  readonly materias = signal<string[]>([]);
+  readonly sessoes = signal<Sessao[]>([]);
+  readonly tarefasEstudo = signal<TarefaEstudo[]>([]);
+  readonly compromissos = signal<Compromisso[]>([]);
+  readonly itens = signal<ItemChecklist[]>([]);
+  readonly notas = signal<Nota[]>([]);
+  readonly metas = signal<Meta[]>([]);
+  readonly jogos = signal<Jogo[]>([]);
+
+  constructor() {
+    this.carregar();
+  }
+
+  async carregar() {
+    this.carregando.set(true);
+    try {
+      const e = await firstValueFrom(this.http.get<Estado>('/api/estado'));
+      this.academia.set(new Set(e.academia));
+      this.livros.set(e.livros);
+      this.leituras.set(e.leituras);
+      this.filmes.set(e.filmes);
+      this.materias.set(e.materias);
+      this.sessoes.set(e.sessoes);
+      this.tarefasEstudo.set(e.tarefas);
+      this.compromissos.set(e.compromissos);
+      this.itens.set(e.itens.map((i) => ({ ...i, feitos: new Set(i.feitos) })));
+      this.notas.set(e.notas);
+      this.metas.set(e.metas);
+      this.erro.set(null);
+      this.carregarJogos();
+    } catch {
+      this.erro.set('Não foi possível carregar seus dados. Verifique se o servidor está rodando e recarregue a página.');
+    } finally {
+      this.carregando.set(false);
+    }
+  }
+
+  // jogos vêm ao vivo das APIs esportivas (via backend), separados do resto para não atrasar a abertura
+  async carregarJogos(atualizar = false) {
+    try {
+      const jogos = await firstValueFrom(
+        this.http.get<Omit<Jogo, 'data' | 'hora'>[]>('/api/jogos', { params: atualizar ? { atualizar: true } : {} }),
+      );
+      this.jogos.set(jogos.map(comHorarioLocal));
+    } catch {
+      // sem jogos não é motivo para avisar: o resto do app continua funcionando
+    }
+  }
+
+  // executa uma chamada à API; se falhar, mostra o erro e desfaz a mudança otimista
+  private async chamar<T>(pedido: () => Promise<T>, desfazer?: () => void): Promise<T | undefined> {
+    try {
+      return await pedido();
+    } catch {
+      desfazer?.();
+      this.erro.set('Não foi possível salvar. Tente de novo.');
+      return undefined;
+    }
+  }
+  private post<T>(url: string, corpo: unknown) {
+    return () => firstValueFrom(this.http.post<T>(url, corpo));
+  }
+  private patch<T>(url: string, corpo: unknown) {
+    return () => firstValueFrom(this.http.patch<T>(url, corpo));
+  }
+  private del<T = void>(url: string) {
+    return () => firstValueFrom(this.http.delete<T>(url));
+  }
+  private trocar<T extends { id: number }>(lista: { update: (f: (l: T[]) => T[]) => void }, novo: T) {
+    lista.update((l) => l.map((x) => (x.id === novo.id ? novo : x)));
+  }
+  private async apagarDe<T extends { id: number }>(lista: { update: (f: (l: T[]) => T[]) => void }, url: string, id: number) {
+    const ok = await this.chamar(async () => (await this.del(url)(), true));
+    if (ok) lista.update((l) => l.filter((x) => x.id !== id));
+  }
+  private alternarRemoto(url: string, marcar: boolean) {
+    return () => firstValueFrom(marcar ? this.http.put<void>(url, null) : this.http.delete<void>(url));
+  }
+
+  // ---------- academia: só "fui" ----------
+  alternarAcademia(data: string) {
+    const marcar = !this.academia().has(data);
+    const inverter = () => this.academia.update((s) => alternarNoSet(s, data));
+    inverter();
+    this.chamar(this.alternarRemoto(`/api/academia/${data}`, marcar), inverter);
+  }
+
+  // ---------- livros e leituras ----------
+  async registrarLeitura(r: { data: string; livroId: number; paginas: number; terminou: boolean; estrelas: number; comentario: string }) {
+    const res = await this.chamar(
+      this.post<{ leitura: Leitura; livro: Livro }>('/api/leituras', {
+        data: r.data,
+        livro_id: r.livroId,
+        paginas: r.paginas,
+        terminou: r.terminou,
+        estrelas: r.estrelas,
+        comentario: r.comentario,
+      }),
+    );
+    if (!res) return;
+    this.leituras.update((l) => [...l, res.leitura]);
+    this.livros.update((l) => l.map((b) => (b.id === res.livro.id ? res.livro : b)));
+  }
+  async editarLeitura(id: number, mudancas: { data?: string; paginas?: number }) {
+    const res = await this.chamar(this.patch<{ leitura: Leitura; livro: Livro }>(`/api/leituras/${id}`, mudancas));
+    if (!res) return;
+    this.trocar(this.leituras, res.leitura);
+    this.trocar(this.livros, res.livro);
+  }
+  async apagarLeitura(id: number) {
+    const res = await this.chamar(() => firstValueFrom(this.http.delete<{ livro: Livro }>(`/api/leituras/${id}`)));
+    if (!res) return;
+    this.leituras.update((l) => l.filter((x) => x.id !== id));
+    this.trocar(this.livros, res.livro);
+  }
+  async adicionarLivro(l: Partial<Livro>) {
+    const livro = await this.chamar(this.post<Livro>('/api/livros', l));
+    if (livro) this.livros.update((lista) => [...lista, livro]);
+    return livro;
+  }
+  async apagarLivro(id: number) {
+    await this.apagarDe(this.livros, `/api/livros/${id}`, id);
+    this.leituras.update((l) => l.filter((x) => x.livro_id !== id));
+  }
+  buscarLivros(q: string) {
+    return firstValueFrom(this.http.get<LivroEncontrado[]>('/api/busca/livros', { params: { q } }));
+  }
+  async atualizarLivro(id: number, mudancas: Partial<Livro>) {
+    const livro = await this.chamar(this.patch<Livro>(`/api/livros/${id}`, mudancas));
+    if (livro) this.livros.update((l) => l.map((b) => (b.id === id ? livro : b)));
+  }
+
+  // ---------- filmes ----------
+  async registrarFilme(f: { data: string; titulo: string; estrelas: number; comentario: string; ano?: number | null; poster?: string; tmdb_id?: number | null }) {
+    const filme = await this.chamar(this.post<Filme>('/api/filmes', f));
+    if (filme) this.filmes.update((l) => [...l, filme]);
+  }
+  async atualizarFilme(id: number, mudancas: Partial<Filme>) {
+    const filme = await this.chamar(this.patch<Filme>(`/api/filmes/${id}`, mudancas));
+    if (filme) this.filmes.update((l) => l.map((f) => (f.id === id ? filme : f)));
+  }
+
+  apagarFilme(id: number) {
+    return this.apagarDe(this.filmes, `/api/filmes/${id}`, id);
+  }
+  buscarFilmes(q: string) {
+    return firstValueFrom(this.http.get<FilmeEncontrado[]>('/api/busca/filmes', { params: { q } }));
+  }
+
+  // ---------- estudo ----------
+  async editarEstudo(id: number, mudancas: Partial<Sessao>) {
+    const s = await this.chamar(this.patch<Sessao>(`/api/sessoes/${id}`, mudancas));
+    if (s) this.trocar(this.sessoes, s);
+  }
+  apagarEstudo(id: number) {
+    return this.apagarDe(this.sessoes, `/api/sessoes/${id}`, id);
+  }
+  async adicionarMateria(nome: string) {
+    const m = await this.chamar(this.post<string>('/api/materias', { nome }));
+    if (m && !this.materias().includes(m)) this.materias.update((l) => [...l, m]);
+    return m;
+  }
+  apagarTarefa(id: number) {
+    return this.apagarDe(this.tarefasEstudo, `/api/tarefas/${id}`, id);
+  }
+  async registrarEstudo(s: Omit<Sessao, 'id'>) {
+    const sessao = await this.chamar(this.post<Sessao>('/api/sessoes', s));
+    if (sessao) this.sessoes.update((l) => [...l, sessao]);
+  }
+  readonly minutosPorMateria = computed(() =>
+    this.materias().map((m) => ({
+      nome: m,
+      minutos: this.sessoes().filter((s) => s.materia === m).reduce((t, s) => t + s.minutos, 0),
+    })),
+  );
+  async alternarTarefa(id: number) {
+    const atual = this.tarefasEstudo().find((t) => t.id === id);
+    if (!atual) return;
+    const inverter = () => this.tarefasEstudo.update((l) => l.map((t) => (t.id === id ? { ...t, feito: !t.feito } : t)));
+    inverter();
+    this.chamar(this.patch<TarefaEstudo>(`/api/tarefas/${id}`, { feito: !atual.feito }), inverter);
+  }
+  async adicionarTarefa(materia: string, titulo: string) {
+    const tarefa = await this.chamar(this.post<TarefaEstudo>('/api/tarefas', { materia, titulo }));
+    if (tarefa) this.tarefasEstudo.update((l) => [...l, tarefa]);
+  }
+
+  // ---------- compromissos ----------
+  async registrarCompromisso(c: Omit<Compromisso, 'id'>) {
+    const novo = await this.chamar(this.post<Compromisso>('/api/compromissos', c));
+    if (novo) this.compromissos.update((l) => [...l, novo]);
+  }
+
+  async editarCompromisso(id: number, mudancas: Partial<Compromisso>) {
+    const c = await this.chamar(this.patch<Compromisso>(`/api/compromissos/${id}`, mudancas));
+    if (c) this.trocar(this.compromissos, c);
+  }
+  apagarCompromisso(id: number) {
+    return this.apagarDe(this.compromissos, `/api/compromissos/${id}`, id);
+  }
+
+  // ---------- checklist (diário e mensal) ----------
+  private comSet(i: Omit<ItemChecklist, 'feitos'> & { feitos: string[] }): ItemChecklist {
+    return { ...i, feitos: new Set(i.feitos) };
+  }
+  async adicionarItem(titulo: string, frequencia: 'diario' | 'mensal') {
+    const i = await this.chamar(this.post<Omit<ItemChecklist, 'feitos'> & { feitos: string[] }>('/api/checklist', { titulo, frequencia }));
+    if (i) this.itens.update((l) => [...l, this.comSet(i)]);
+  }
+  async renomearItem(id: number, titulo: string) {
+    const i = await this.chamar(this.patch<Omit<ItemChecklist, 'feitos'> & { feitos: string[] }>(`/api/checklist/${id}`, { titulo }));
+    if (i) this.trocar(this.itens, this.comSet(i));
+  }
+  removerItem(id: number) {
+    return this.apagarDe(this.itens, `/api/checklist/${id}`, id);
+  }
+  readonly diarios = computed(() => this.itens().filter((i) => i.frequencia === 'diario'));
+  readonly mensais = computed(() => this.itens().filter((i) => i.frequencia === 'mensal'));
+  private trocarFeitos(id: number, feitos: ReadonlySet<string>) {
+    this.itens.update((l) => l.map((i) => (i.id === id ? { ...i, feitos } : i)));
+  }
+  alternarItem(id: number, data: string) {
+    const item = this.itens().find((i) => i.id === id);
+    if (!item) return;
+    const antes = item.feitos;
+    const marcar = !antes.has(data);
+    this.trocarFeitos(id, alternarNoSet(antes, data));
+    this.chamar(this.alternarRemoto(`/api/checklist/${id}/marcacoes/${data}`, marcar), () => this.trocarFeitos(id, antes));
+  }
+  feitoNoMes(item: ItemChecklist, mes: string) {
+    return [...item.feitos].some((d) => d.startsWith(mes));
+  }
+  // item mensal: desmarcar apaga as marcações do mês; marcar registra no dia escolhido
+  alternarMensal(id: number, data: string) {
+    const item = this.itens().find((i) => i.id === id);
+    if (!item) return;
+    const antes = item.feitos;
+    const doMes = [...antes].filter((d) => d.startsWith(data.slice(0, 7)));
+    const depois = new Set(antes);
+    if (doMes.length) doMes.forEach((d) => depois.delete(d));
+    else depois.add(data);
+    this.trocarFeitos(id, depois);
+    const pedidos = async () => {
+      if (doMes.length) await Promise.all(doMes.map((d) => this.alternarRemoto(`/api/checklist/${id}/marcacoes/${d}`, false)()));
+      else await this.alternarRemoto(`/api/checklist/${id}/marcacoes/${data}`, true)();
+    };
+    this.chamar(pedidos, () => this.trocarFeitos(id, antes));
+  }
+
+  // ---------- leitura do calendário ----------
+  // tudo que aconteceu num dia, por categoria
+  doDia(data: string) {
+    return {
+      academia: this.academia().has(data),
+      leituras: this.leituras()
+        .filter((l) => l.data === data)
+        .map((l) => ({ ...l, livro: this.livros().find((b) => b.id === l.livro_id) })),
+      filmes: this.filmes().filter((f) => f.data === data),
+      sessoes: this.sessoes().filter((s) => s.data === data),
+      compromissos: this.compromissos()
+        .filter((c) => c.data === data)
+        .sort((a, b) => a.hora.localeCompare(b.hora)),
+      jogos: this.jogos().filter((j) => j.data === data),
+      habitosFeitos: this.diarios().filter((i) => i.feitos.has(data)).length,
+    };
+  }
+  // categorias com algo registrado no dia (para as marcas do calendário)
+  categoriasDoDia(data: string): Categoria[] {
+    const d = this.doDia(data);
+    const cats: Categoria[] = [];
+    if (d.academia) cats.push('academia');
+    if (d.leituras.length) cats.push('leitura');
+    if (d.filmes.length) cats.push('filme');
+    if (d.sessoes.length) cats.push('estudo');
+    if (d.compromissos.length) cats.push('compromisso');
+    if (d.jogos.length) cats.push('jogo');
+    if (d.habitosFeitos && d.habitosFeitos === this.diarios().length) cats.push('habitos');
+    return cats;
+  }
+
+  // dias seguidos até hoje (ou até ontem, se hoje ainda não teve)
+  private sequenciaDe(temNoDia: (d: string) => boolean) {
+    let n = 0;
+    let i = temNoDia(this.hoje) ? 0 : 1;
+    while (temNoDia(diasAtras(i))) {
+      n++;
+      i++;
+    }
+    return n;
+  }
+  readonly sequencias = computed(() => {
+    const leituras = new Set(this.leituras().map((l) => l.data));
+    const sessoes = new Set(this.sessoes().map((s) => s.data));
+    const diarios = this.diarios();
+    return [
+      { cat: 'academia' as Categoria, n: this.sequenciaDe((d) => this.academia().has(d)) },
+      { cat: 'leitura' as Categoria, n: this.sequenciaDe((d) => leituras.has(d)) },
+      { cat: 'estudo' as Categoria, n: this.sequenciaDe((d) => sessoes.has(d)) },
+      { cat: 'habitos' as Categoria, n: diarios.length ? this.sequenciaDe((d) => diarios.every((i) => i.feitos.has(d))) : 0 },
+    ];
+  });
+
+  readonly proximosJogos = computed(() => {
+    const agora = new Date().toISOString();
+    return this.jogos()
+      .filter((j) => !j.encerrado && (j.inicio.endsWith('Z') ? j.inicio : j.inicio + 'Z') >= agora)
+      .sort((a, b) => a.inicio.localeCompare(b.inicio));
+  });
+
+  // ---------- notas ----------
+  async salvarNota(n: { id?: number; titulo: string; conteudo: string; tags: string[] }) {
+    if (n.id) {
+      const nota = await this.chamar(this.patch<Nota>(`/api/notas/${n.id}`, { titulo: n.titulo, conteudo: n.conteudo, tags: n.tags }));
+      if (nota) this.trocar(this.notas, nota);
+    } else {
+      const nota = await this.chamar(this.post<Nota>('/api/notas', { ...n, data: this.hoje }));
+      if (nota) this.notas.update((l) => [nota, ...l]);
+    }
+  }
+  apagarNota(id: number) {
+    return this.apagarDe(this.notas, `/api/notas/${id}`, id);
+  }
+
+  // ---------- metas (manuais) ----------
+  async salvarMeta(m: { id?: number; titulo: string; atual: number; alvo: number }) {
+    const { id, ...corpo } = m;
+    const meta = await this.chamar(id ? this.patch<Meta>(`/api/metas/${id}`, corpo) : this.post<Meta>('/api/metas', corpo));
+    if (!meta) return;
+    if (id) this.trocar(this.metas, meta);
+    else this.metas.update((l) => [...l, meta]);
+  }
+  apagarMeta(id: number) {
+    return this.apagarDe(this.metas, `/api/metas/${id}`, id);
+  }
+  async ajustarMeta(id: number, delta: number) {
+    const meta = this.metas().find((m) => m.id === id);
+    if (!meta) return;
+    const novo = await this.chamar(this.patch<Meta>(`/api/metas/${id}`, { atual: Math.max(0, meta.atual + delta) }));
+    if (novo) this.metas.update((l) => l.map((m) => (m.id === id ? novo : m)));
+  }
+}

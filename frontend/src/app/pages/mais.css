@@ -1,0 +1,22 @@
+:host {
+  display: block;
+}
+h1 {
+  margin-bottom: 1rem;
+}
+ul {
+  margin: 0;
+  padding: 0.25rem 1.1rem;
+  list-style: none;
+}
+li + li {
+  border-top: 1px dashed var(--pauta);
+}
+a {
+  display: block;
+  padding: 0.85rem 0;
+  font-weight: 600;
+  color: var(--tinta);
+  text-decoration: none;
+  font-size: 1.1rem;
+}

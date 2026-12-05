@@ -1,0 +1,118 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { CATEGORIAS, Categoria, LISTA_CATEGORIAS, PersonaStore } from '../persona.store';
+import { Calendario } from '../components/calendario';
+import { CheckItem } from '../components/check-item';
+import { Estrelas } from '../components/estrelas';
+import { Registro, RegistroForm, TipoRegistro } from '../components/registro-form';
+import { Apagar } from '../components/apagar';
+import { FormsModule } from '@angular/forms';
+import { Jogo } from '../persona.store';
+
+type TipoForm = TipoRegistro;
+
+// Página principal: calendário do mês + painel do dia selecionado, onde tudo é registrado.
+@Component({
+  selector: 'app-inicio',
+  imports: [Calendario, CheckItem, Estrelas, RegistroForm, Apagar, FormsModule],
+  templateUrl: './inicio.html',
+  styleUrl: './inicio.css',
+})
+export class Inicio {
+  protected readonly store = inject(PersonaStore);
+  protected readonly categorias = CATEGORIAS;
+  protected readonly listaCategorias = LISTA_CATEGORIAS;
+  protected readonly tiposForm: TipoForm[] = ['leitura', 'filme', 'estudo', 'compromisso'];
+
+  // mês exibido
+  private readonly agora = new Date();
+  protected readonly ano = signal(this.agora.getFullYear());
+  protected readonly mes = signal(this.agora.getMonth());
+  protected readonly nomeMes = computed(() =>
+    new Date(this.ano(), this.mes(), 1).toLocaleDateString('pt-BR', { month: 'long' }),
+  );
+  protected mudarMes(delta: number) {
+    const d = new Date(this.ano(), this.mes() + delta, 1);
+    this.ano.set(d.getFullYear());
+    this.mes.set(d.getMonth());
+  }
+  protected irPara(data: string) {
+    const d = new Date(data + 'T12:00');
+    this.ano.set(d.getFullYear());
+    this.mes.set(d.getMonth());
+    this.selecionar(data);
+  }
+
+  protected readonly filtro = signal<Categoria | null>(null);
+  protected alternarFiltro(k: Categoria) {
+    this.filtro.update((f) => (f === k ? null : k));
+  }
+
+  // dia selecionado
+  protected readonly selecionado = signal(this.store.hoje);
+  protected readonly dia = computed(() => this.store.doDia(this.selecionado()));
+  protected readonly futuro = computed(() => this.selecionado() > this.store.hoje);
+  protected readonly mesSelecionado = computed(() => this.selecionado().slice(0, 7));
+  protected readonly rotuloDia = computed(() => {
+    if (this.selecionado() === this.store.hoje) return 'Hoje';
+    return new Date(this.selecionado() + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  });
+  protected readonly vazio = computed(() => {
+    const d = this.dia();
+    return !d.academia && !d.leituras.length && !d.filmes.length && !d.sessoes.length && !d.compromissos.length && !d.jogos.length;
+  });
+  protected selecionar(data: string) {
+    this.selecionado.set(data);
+    this.aberto.set(null);
+    this.editando.set(null);
+  }
+
+  // registro sendo editado (abre o formulário no lugar dele)
+  protected readonly editando = signal<{ tipo: TipoRegistro; registro: Registro } | null>(null);
+  protected editar(tipo: TipoRegistro, registro: Registro) {
+    this.aberto.set(null);
+    this.editando.set({ tipo, registro });
+  }
+  protected editandoEste(tipo: TipoRegistro, id: number) {
+    const e = this.editando();
+    return !!e && e.tipo === tipo && e.registro.id === id;
+  }
+
+  // edição do checklist
+  protected readonly editandoChecklist = signal(false);
+  protected novoItem = '';
+  protected novoItemFrequencia: 'diario' | 'mensal' = 'diario';
+  protected adicionarItem() {
+    if (!this.novoItem.trim()) return;
+    this.store.adicionarItem(this.novoItem.trim(), this.novoItemFrequencia);
+    this.novoItem = '';
+  }
+  protected renomear(id: number, atual: string, novo: string) {
+    if (novo.trim() && novo.trim() !== atual) this.store.renomearItem(id, novo.trim());
+  }
+
+  protected placar(j: Jogo) {
+    return j.encerrado && j.placar_mandante !== null
+      ? `${j.mandante} ${j.placar_mandante} x ${j.placar_visitante} ${j.visitante}`
+      : `${j.mandante} x ${j.visitante}`;
+  }
+  protected readonly proximosJogos = computed(() => this.store.proximosJogos().slice(0, 4));
+
+  // formulário aberto (um por vez)
+  protected readonly aberto = signal<TipoForm | null>(null);
+  protected abrir(tipo: TipoForm) {
+    this.editando.set(null);
+    this.aberto.update((a) => (a === tipo ? null : tipo));
+  }
+
+  protected readonly proximos = computed(() =>
+    this.store
+      .compromissos()
+      .filter((c) => c.data >= this.store.hoje)
+      .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora))
+      .slice(0, 5),
+  );
+  protected quando(data: string) {
+    if (data === this.store.hoje) return 'Hoje';
+    return new Date(data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'numeric' });
+  }
+}

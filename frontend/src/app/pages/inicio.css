@@ -1,0 +1,281 @@
+:host {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-areas: 'cal' 'dia' 'seq';
+}
+.col-cal {
+  grid-area: cal;
+}
+.col-dia {
+  grid-area: dia;
+}
+.lateral {
+  grid-area: seq;
+  display: grid;
+  gap: 1.5rem;
+  align-content: start;
+}
+.proximos h2 {
+  margin-bottom: 0.5rem;
+}
+.proximos ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.3rem;
+}
+.link-dia {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 0.2rem 0;
+}
+.link-dia:hover .nome {
+  text-decoration: underline;
+}
+.quando {
+  width: 6.5rem;
+  flex: none;
+  white-space: nowrap;
+  color: var(--grafite);
+}
+.quando::first-letter {
+  text-transform: uppercase;
+}
+.proximos .hora {
+  background: var(--marca-rosa);
+  padding: 0 0.3em;
+  border-radius: 3px;
+}
+@media (min-width: 1150px) {
+  :host {
+    grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+    grid-template-areas: 'cal dia' 'seq dia';
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+  .col-dia {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+.ponto {
+  display: inline-block;
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid var(--tinta);
+  background: var(--cor);
+}
+
+.topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+.mes {
+  font-weight: 800;
+}
+.mes::first-letter {
+  text-transform: uppercase;
+}
+.ano {
+  font-size: 0.45em;
+  font-weight: 600;
+  color: var(--tinta-clara);
+}
+.nav-mes {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+.seta {
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid var(--tinta);
+  border-radius: 50%;
+  background: var(--branco);
+  font-size: 1.3rem;
+  line-height: 1;
+}
+.btn-hoje {
+  padding: 0.35rem 0.8rem;
+}
+
+.legenda,
+.registrar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.legenda {
+  margin-bottom: 0.75rem;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1.5px solid var(--tinta);
+  background: var(--branco);
+  border-radius: 999px;
+  padding: 0.2rem 0.7rem;
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+.chip.ativo {
+  background: var(--cor);
+}
+.chip.apagado {
+  opacity: 0.45;
+}
+.chip:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.calendario {
+  padding: 0.75rem;
+}
+
+.sequencias h2 {
+  margin-bottom: 0.5rem;
+}
+.sequencias ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.4rem 1.25rem;
+}
+.sequencias li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+.sequencias .nome {
+  flex: 1;
+}
+.sequencias .n {
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+.sequencias .zero {
+  color: var(--grafite);
+}
+
+.titulo-dia {
+  margin-bottom: 0.75rem;
+}
+.titulo-dia::first-letter {
+  text-transform: uppercase;
+}
+.vazio {
+  margin-top: 1rem;
+}
+.registros {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+.registros li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  padding: 0.35rem 0 0.35rem 0.7rem;
+  border-left: 6px solid var(--cor);
+}
+.registros li > app-registro-form {
+  flex: 1 1 100%;
+}
+.conteudo {
+  flex: 1;
+  min-width: 12rem;
+}
+.acoes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.acao {
+  border: 0;
+  background: none;
+  padding: 0.1rem 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--grafite);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.acao:hover {
+  color: var(--tinta);
+}
+.cab-sub {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.editar-itens {
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.4rem;
+}
+.editar-itens li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.freq {
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.novo-item {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+.novo-item select {
+  width: auto;
+}
+.vazio-lista {
+  list-style: none;
+  padding: 0.5rem 0;
+}
+.proximos .hora.jogo {
+  background: #c3c9d4;
+}
+.est {
+  vertical-align: -2px;
+  margin-left: 0.25rem;
+}
+.est {
+  --tamanho-estrela: 0.95rem;
+}
+.comentario {
+  font-variation-settings: 'CASL' 1;
+  color: var(--grafite);
+  margin-top: 0.15rem;
+}
+.sub {
+  margin: 1.4rem 0 0.25rem;
+}
+.lista {
+  margin: 0;
+  padding: 0;
+}

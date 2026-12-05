@@ -1,0 +1,139 @@
+:host {
+  display: block;
+}
+.cab {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.abas {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1.5px solid var(--tinta);
+}
+.abas button {
+  border: 0;
+  background: none;
+  padding: 0.5rem 0.8rem;
+  font-weight: 600;
+  color: var(--grafite);
+  border-radius: var(--raio) var(--raio) 0 0;
+}
+.abas .ativa {
+  color: var(--tinta);
+  background: var(--marca);
+}
+.vazio {
+  padding: 1rem 0;
+}
+.livro {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px dashed var(--tinta-clara);
+}
+img,
+.capa-falsa {
+  flex: none;
+  width: 80px;
+  height: 120px;
+  object-fit: cover;
+  border: 1.5px solid var(--tinta);
+  border-radius: 3px;
+  background: var(--branco);
+}
+.capa-falsa {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--marca);
+}
+.info {
+  flex: 1;
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+}
+.paginas {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.pag {
+  width: 5rem;
+  padding: 0.25rem 0.4rem;
+}
+.comentario {
+  font-variation-settings: 'CASL' 1;
+}
+.adicionar {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+}
+.busca,
+.form-manual {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.busca .campo {
+  flex: 1;
+}
+.form-manual .campo {
+  flex: 1 1 8rem;
+}
+.linha {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.status {
+  width: auto;
+  padding: 0.3rem 0.5rem;
+}
+.resultados {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.4rem;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.resultados li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px dashed var(--pauta);
+}
+.resultados img,
+.capa-falsa.mini {
+  width: 40px;
+  height: 60px;
+  font-size: 0.5rem;
+  padding: 2px;
+}
+.info-r {
+  flex: 1;
+  display: grid;
+}
+.manual summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.form-manual {
+  margin-top: 0.5rem;
+}
+.rodape {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}

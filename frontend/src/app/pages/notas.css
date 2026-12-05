@@ -1,0 +1,70 @@
+:host {
+  display: block;
+}
+.cab {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.75rem 0 1.25rem;
+}
+.tag {
+  border: 1.5px solid var(--tinta);
+  background: var(--branco);
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+  font-weight: 600;
+}
+.tag.ativa {
+  background: var(--marca);
+}
+.nota {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+.rodape {
+  font-size: 0.9rem;
+}
+.form {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+textarea {
+  resize: vertical;
+}
+.acoes-form {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.texto {
+  white-space: pre-wrap;
+}
+.rodape {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.acoes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.acao {
+  border: 0;
+  background: none;
+  padding: 0.1rem 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--grafite);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

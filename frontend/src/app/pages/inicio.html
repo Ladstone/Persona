@@ -1,0 +1,286 @@
+<section class="col-cal">
+  <header class="topo">
+    <h1 class="mes">{{ nomeMes() }} <span class="ano">{{ ano() }}</span></h1>
+    <div class="nav-mes">
+      <button class="seta" aria-label="Mês anterior" (click)="mudarMes(-1)">‹</button>
+      <button class="btn btn-hoje" (click)="irPara(store.hoje)">Hoje</button>
+      <button class="seta" aria-label="Próximo mês" (click)="mudarMes(1)">›</button>
+    </div>
+  </header>
+
+  <div class="legenda" role="group" aria-label="Filtrar calendário">
+    @for (k of listaCategorias; track k) {
+      <button
+        class="chip"
+        [class.ativo]="filtro() === k"
+        [class.apagado]="filtro() && filtro() !== k"
+        [attr.aria-pressed]="filtro() === k"
+        [style.--cor]="categorias[k].cor"
+        (click)="alternarFiltro(k)"
+      >
+        <span class="ponto"></span>{{ categorias[k].nome }}
+      </button>
+    }
+  </div>
+
+  <app-calendario
+    class="folha calendario"
+    [selecionado]="selecionado()"
+    (selecionadoChange)="selecionar($event)"
+    [ano]="ano()"
+    [mes]="mes()"
+    [filtro]="filtro()"
+  />
+</section>
+
+<section class="col-dia">
+  <div class="folha painel">
+    <h2 class="titulo-dia">{{ rotuloDia() }}</h2>
+
+    <div class="registrar">
+      <button
+        class="chip"
+        [class.ativo]="dia().academia"
+        [style.--cor]="categorias.academia.cor"
+        [attr.aria-pressed]="dia().academia"
+        [disabled]="futuro()"
+        (click)="store.alternarAcademia(selecionado())"
+      >
+        <span class="ponto"></span>{{ dia().academia ? 'Fui à academia' : 'Academia' }}
+      </button>
+      @for (t of tiposForm; track t) {
+        <button
+          class="chip"
+          [class.ativo]="aberto() === t"
+          [style.--cor]="categorias[t].cor"
+          [disabled]="futuro() && t !== 'compromisso'"
+          (click)="abrir(t)"
+        >
+          + {{ categorias[t].nome }}
+        </button>
+      }
+    </div>
+
+    @if (aberto(); as tipo) {
+      @for (k of [tipo + selecionado()]; track k) {
+        <app-registro-form [tipo]="tipo" [data]="selecionado()" (fechar)="aberto.set(null)" />
+      }
+    }
+
+    @if (vazio() && !aberto()) {
+      <p class="muted vazio">
+        {{ futuro() ? 'Nada marcado para este dia. Adicione um compromisso.' : 'Nada registrado neste dia ainda.' }}
+      </p>
+    }
+
+    @if (!vazio()) {
+      <ul class="registros">
+        @for (j of dia().jogos; track j.id) {
+          <li [style.--cor]="categorias.jogo.cor">
+            <div class="conteudo">
+              <strong class="casual">{{ j.hora }}</strong> {{ placar(j) }}
+              <span class="muted"> {{ j.competicao }}</span>
+            </div>
+          </li>
+        }
+        @for (c of dia().compromissos; track c.id) {
+          <li [style.--cor]="categorias.compromisso.cor">
+            @if (editandoEste('compromisso', c.id)) {
+              <app-registro-form tipo="compromisso" [data]="selecionado()" [registro]="c" (fechar)="editando.set(null)" />
+            } @else {
+              <div class="conteudo">
+                <strong class="casual">{{ c.hora }}</strong> {{ c.titulo }}
+                @if (c.local) {
+                  <span class="muted"> em {{ c.local }}</span>
+                }
+              </div>
+              <div class="acoes">
+                <button class="acao" (click)="editar('compromisso', c)">Editar</button>
+                <app-apagar [oque]="c.titulo" (apagar)="store.apagarCompromisso(c.id)" />
+              </div>
+            }
+          </li>
+        }
+        @if (dia().academia) {
+          <li [style.--cor]="categorias.academia.cor">
+            <div class="conteudo">Fui à academia</div>
+            <div class="acoes">
+              <app-apagar oque="academia" (apagar)="store.alternarAcademia(selecionado())" />
+            </div>
+          </li>
+        }
+        @for (l of dia().leituras; track l.id) {
+          <li [style.--cor]="categorias.leitura.cor">
+            @if (editandoEste('leitura', l.id)) {
+              <app-registro-form tipo="leitura" [data]="selecionado()" [registro]="l" (fechar)="editando.set(null)" />
+            } @else {
+              <div class="conteudo">
+                @if (l.terminou) {
+                  Terminei <strong>{{ l.livro?.titulo }}</strong>
+                  @if (l.livro?.estrelas) {
+                    <app-estrelas class="est" [valor]="l.livro!.estrelas" [somenteLeitura]="true" />
+                  }
+                } @else {
+                  Li <strong>{{ l.paginas }} páginas</strong> de {{ l.livro?.titulo }}
+                }
+              </div>
+              <div class="acoes">
+                @if (!l.terminou) {
+                  <button class="acao" (click)="editar('leitura', l)">Editar</button>
+                }
+                <app-apagar oque="leitura" (apagar)="store.apagarLeitura(l.id)" />
+              </div>
+            }
+          </li>
+        }
+        @for (f of dia().filmes; track f.id) {
+          <li [style.--cor]="categorias.filme.cor">
+            @if (editandoEste('filme', f.id)) {
+              <app-registro-form tipo="filme" [data]="selecionado()" [registro]="f" (fechar)="editando.set(null)" />
+            } @else {
+              <div class="conteudo">
+                Vi <strong>{{ f.titulo }}</strong>
+                @if (f.estrelas) {
+                  <app-estrelas class="est" [valor]="f.estrelas" [somenteLeitura]="true" />
+                }
+                @if (f.comentario) {
+                  <p class="comentario">{{ f.comentario }}</p>
+                }
+              </div>
+              <div class="acoes">
+                <button class="acao" (click)="editar('filme', f)">Editar</button>
+                <app-apagar [oque]="f.titulo" (apagar)="store.apagarFilme(f.id)" />
+              </div>
+            }
+          </li>
+        }
+        @for (s of dia().sessoes; track s.id) {
+          <li [style.--cor]="categorias.estudo.cor">
+            @if (editandoEste('estudo', s.id)) {
+              <app-registro-form tipo="estudo" [data]="selecionado()" [registro]="s" (fechar)="editando.set(null)" />
+            } @else {
+              <div class="conteudo">
+                Estudei <strong>{{ s.materia }}</strong> por {{ s.minutos }} min
+                @if (s.nota) {
+                  <p class="comentario">{{ s.nota }}</p>
+                }
+              </div>
+              <div class="acoes">
+                <button class="acao" (click)="editar('estudo', s)">Editar</button>
+                <app-apagar oque="estudo" (apagar)="store.apagarEstudo(s.id)" />
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    @if (!futuro()) {
+      <div class="cab-sub">
+        <h3 class="sub">Checklist do dia</h3>
+        <button class="acao" (click)="editandoChecklist.set(!editandoChecklist())">
+          {{ editandoChecklist() ? 'Concluir' : 'Editar checklist' }}
+        </button>
+      </div>
+
+      @if (editandoChecklist()) {
+        <ul class="editar-itens">
+          @for (item of store.itens(); track item.id) {
+            <li>
+              <input #nome class="campo" [value]="item.titulo" [attr.aria-label]="'Nome de ' + item.titulo" (change)="renomear(item.id, item.titulo, nome.value)" />
+              <span class="muted freq">{{ item.frequencia === 'diario' ? 'todo dia' : 'todo mês' }}</span>
+              <app-apagar [oque]="item.titulo" (apagar)="store.removerItem(item.id)" />
+            </li>
+          }
+        </ul>
+        <form class="novo-item" (ngSubmit)="adicionarItem()">
+          <input [(ngModel)]="novoItem" name="novoItem" class="campo" placeholder="Novo item" aria-label="Novo item do checklist" />
+          <select [(ngModel)]="novoItemFrequencia" name="freq" class="campo" aria-label="Frequência">
+            <option value="diario">Todo dia</option>
+            <option value="mensal">Todo mês</option>
+          </select>
+          <button class="btn" type="submit">Adicionar</button>
+        </form>
+      } @else {
+        <ul class="lista">
+          @for (item of store.diarios(); track item.id) {
+            <li
+              app-check-item
+              [titulo]="item.titulo"
+              [cor]="categorias.habitos.cor"
+              [feito]="item.feitos.has(selecionado())"
+              (alternar)="store.alternarItem(item.id, selecionado())"
+            ></li>
+          } @empty {
+            <li class="muted vazio-lista">Nenhum item diário. Use “Editar checklist” para criar.</li>
+          }
+        </ul>
+
+        @if (store.mensais().length) {
+          <h3 class="sub">Este mês</h3>
+          <ul class="lista">
+            @for (item of store.mensais(); track item.id) {
+              <li
+                app-check-item
+                [titulo]="item.titulo"
+                [cor]="categorias.habitos.cor"
+                [feito]="store.feitoNoMes(item, mesSelecionado())"
+                (alternar)="store.alternarMensal(item.id, selecionado())"
+              ></li>
+            }
+          </ul>
+        }
+      }
+    }
+  </div>
+</section>
+
+<section class="lateral">
+  @if (proximos().length) {
+    <section class="proximos">
+      <h2>Próximos compromissos</h2>
+      <ul>
+        @for (c of proximos(); track c.id) {
+          <li>
+            <button class="link-dia" (click)="irPara(c.data)">
+              <span class="quando">{{ quando(c.data) }}</span>
+              <strong class="casual hora">{{ c.hora }}</strong>
+              <span class="nome">{{ c.titulo }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (proximosJogos().length) {
+    <section class="proximos">
+      <h2>Próximos jogos</h2>
+      <ul>
+        @for (j of proximosJogos(); track j.id) {
+          <li>
+            <button class="link-dia" (click)="irPara(j.data)">
+              <span class="quando">{{ quando(j.data) }}</span>
+              <strong class="casual hora jogo">{{ j.hora }}</strong>
+              <span class="nome">{{ j.mandante }} x {{ j.visitante }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <section class="sequencias">
+    <h2>Sequências</h2>
+    <ul>
+      @for (s of store.sequencias(); track s.cat) {
+        <li>
+          <span class="ponto" [style.background]="categorias[s.cat].cor"></span>
+          <span class="nome">{{ s.cat === 'habitos' ? 'Checklist completo' : categorias[s.cat].nome }}</span>
+          <span class="casual n" [class.zero]="!s.n">{{ s.n }}</span>
+          <span class="muted">{{ s.n === 1 ? 'dia' : 'dias' }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+</section>

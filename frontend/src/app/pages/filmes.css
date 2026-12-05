@@ -1,0 +1,77 @@
+:host {
+  display: block;
+}
+.cab {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.aviso {
+  font-size: 0.85rem;
+}
+app-registro-form {
+  display: block;
+  margin-bottom: 1.5rem;
+}
+.filmes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.75rem;
+}
+.filme {
+  display: flex;
+  gap: 0.9rem;
+}
+.filme > app-registro-form {
+  flex: 1;
+  margin: 0;
+}
+.poster {
+  width: 64px;
+  height: 96px;
+  object-fit: cover;
+  border: 1.5px solid var(--tinta);
+  border-radius: 3px;
+  flex: none;
+}
+.info {
+  flex: 1;
+  display: grid;
+  gap: 0.3rem;
+  align-content: start;
+}
+.linha {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+.ano {
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+.quando {
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+.comentario {
+  font-variation-settings: 'CASL' 1;
+}
+.acoes {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+.acao {
+  border: 0;
+  background: none;
+  padding: 0.1rem 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--grafite);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

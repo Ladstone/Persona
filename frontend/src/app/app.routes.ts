@@ -1,0 +1,13 @@
+import { Routes } from '@angular/router';
+import { Inicio } from './pages/inicio';
+
+export const routes: Routes = [
+  { path: '', component: Inicio, title: 'Persona', data: { largo: true } },
+  { path: 'estudo', loadComponent: () => import('./pages/estudo').then((m) => m.Estudo), title: 'Estudo · Persona' },
+  { path: 'livros', loadComponent: () => import('./pages/livros').then((m) => m.Livros), title: 'Livros · Persona' },
+  { path: 'filmes', loadComponent: () => import('./pages/filmes').then((m) => m.Filmes), title: 'Filmes · Persona' },
+  { path: 'notas', loadComponent: () => import('./pages/notas').then((m) => m.Notas), title: 'Notas · Persona' },
+  { path: 'metas', loadComponent: () => import('./pages/metas').then((m) => m.Metas), title: 'Metas · Persona' },
+  { path: 'mais', loadComponent: () => import('./pages/mais').then((m) => m.Mais), title: 'Mais · Persona' },
+  { path: '**', redirectTo: '' },
+];

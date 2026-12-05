@@ -1,0 +1,36 @@
+<nav class="lateral" aria-label="Seções">
+  <p class="marca casual">Persona</p>
+  @for (s of secoes; track s.rota) {
+    <a class="link" [routerLink]="s.rota" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: true }">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="s.icone" /></svg>
+      {{ s.nome }}
+    </a>
+  }
+</nav>
+
+<main class="conteudo" [class.largo]="largo()">
+  @if (store.erro(); as erro) {
+    <div class="aviso" role="alert">
+      <span>{{ erro }}</span>
+      <button class="btn" (click)="store.erro.set(null)">Fechar</button>
+    </div>
+  }
+  @if (store.carregando()) {
+    <p class="muted carregando">Carregando seus dados…</p>
+  } @else {
+    <router-outlet />
+  }
+</main>
+
+<nav class="inferior" aria-label="Seções">
+  @for (s of secoesMovel; track s.rota) {
+    <a class="link" [routerLink]="s.rota" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: true }">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="s.icone" /></svg>
+      {{ s.nome }}
+    </a>
+  }
+  <a class="link" routerLink="/mais" routerLinkActive="ativo">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" /></svg>
+    Mais
+  </a>
+</nav>

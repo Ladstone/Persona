@@ -1,0 +1,114 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.link {
+  color: var(--grafite);
+  text-decoration: none;
+  font-weight: 600;
+}
+.link.ativo {
+  color: var(--tinta);
+}
+
+.conteudo {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem calc(var(--nav-h) + 2rem);
+}
+
+/* celular: barra inferior */
+.lateral {
+  display: none;
+}
+.inferior {
+  position: fixed;
+  inset: auto 0 0 0;
+  height: var(--nav-h);
+  padding-bottom: env(safe-area-inset-bottom);
+  display: flex;
+  background: var(--branco);
+  border-top: 1.5px solid var(--tinta);
+  z-index: 10;
+}
+.inferior .link {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 0.72rem;
+}
+.inferior .ativo svg {
+  background: var(--marca);
+  border-radius: 6px;
+}
+
+/* desktop: trilho lateral */
+@media (min-width: 900px) {
+  .inferior {
+    display: none;
+  }
+  .lateral {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 220px;
+    padding: 1.5rem 1rem;
+    background: var(--branco);
+    border-right: 1.5px solid var(--tinta);
+  }
+  .marca {
+    font-size: 1.7rem;
+    font-weight: 800;
+    margin-bottom: 1.25rem;
+    padding-left: 0.6rem;
+  }
+  .lateral .link {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.5rem 0.6rem;
+    border-radius: var(--raio);
+  }
+  .lateral .ativo {
+    background: var(--marca);
+  }
+  .conteudo {
+    margin-left: calc(220px + max(2rem, (100vw - 220px - 720px) / 2));
+    padding: 2.5rem 1rem 3rem;
+  }
+  .conteudo.largo {
+    max-width: 1100px;
+    margin-left: calc(220px + max(1.5rem, (100vw - 220px - 1100px) / 2));
+  }
+}
+
+.aviso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  padding: 0.75rem 1rem;
+  background: var(--marca-rosa);
+  border: 1.5px solid var(--tinta);
+  border-radius: var(--raio);
+  font-weight: 600;
+}
+.carregando {
+  padding: 2rem 0;
+}
