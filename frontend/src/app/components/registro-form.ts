@@ -1,16 +1,17 @@
 import { Component, OnInit, computed, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CATEGORIAS, Compromisso, Filme, FilmeEncontrado, Leitura, PersonaStore, Sessao } from '../persona.store';
+import { CATEGORIAS, Compromisso, Filme, FilmeEncontrado, Livro, LivroEncontrado, PersonaStore, Sessao } from '../persona.store';
 import { BuscaFilme } from './busca-filme';
+import { BuscaLivro } from './busca-livro';
 import { Estrelas } from './estrelas';
 
 export type TipoRegistro = 'leitura' | 'filme' | 'estudo' | 'compromisso';
-export type Registro = Leitura | Filme | Sessao | Compromisso;
+export type Registro = Livro | Filme | Sessao | Compromisso;
 
 // Formulário para registrar (ou editar, se receber "registro") algo num dia.
 @Component({
   selector: 'app-registro-form',
-  imports: [FormsModule, Estrelas, BuscaFilme],
+  imports: [FormsModule, Estrelas, BuscaFilme, BuscaLivro],
   host: { '[style.--cor]': 'cor()' },
   template: `
     <form (ngSubmit)="salvar()">
@@ -33,27 +34,19 @@ export type Registro = Leitura | Filme | Sessao | Compromisso;
         }
         @case ('leitura') {
           @if (!registro()) {
-            @if (livrosAbertos().length) {
-              <select [(ngModel)]="f.livroId" name="livro" class="campo" aria-label="Livro">
-                @for (l of livrosAbertos(); track l.id) {
-                  <option [ngValue]="l.id">{{ l.titulo }}</option>
-                }
-              </select>
-            } @else {
-              <p class="muted">Nenhum livro em andamento. Adicione um na página Livros.</p>
-            }
+            <app-busca-livro (escolhido)="escolherLivro($event)" />
           }
-          <input [(ngModel)]="f.paginas" name="paginas" class="campo" type="number" min="0" placeholder="Páginas lidas" aria-label="Páginas lidas" />
-          @if (!registro()) {
-            <label class="linha check">
-              <input [(ngModel)]="f.terminou" name="terminou" type="checkbox" />
-              Terminei o livro
-            </label>
-            @if (f.terminou) {
-              <div class="linha"><span class="muted">Nota</span><app-estrelas [(valor)]="f.estrelas" /></div>
-              <textarea [(ngModel)]="f.comentario" name="comentario" class="campo" rows="2" placeholder="O que achou? (opcional)" aria-label="Comentário"></textarea>
+          <div class="filme-escolhido">
+            @if (f.capa) {
+              <img [src]="f.capa" alt="" />
             }
-          }
+            <div class="duas cresce">
+              <input [(ngModel)]="f.titulo" name="titulo" class="campo" placeholder="Título do livro" aria-label="Título do livro" />
+              <input [(ngModel)]="f.autor" name="autor" class="campo" placeholder="Autor (opcional)" aria-label="Autor" />
+            </div>
+          </div>
+          <div class="linha"><span class="muted">Nota</span><app-estrelas [(valor)]="f.estrelas" /></div>
+          <textarea [(ngModel)]="f.comentario" name="comentario" class="campo" rows="2" placeholder="O que achou? (opcional)" aria-label="Comentário"></textarea>
         }
         @case ('estudo') {
           <div class="duas">
@@ -75,6 +68,10 @@ export type Registro = Leitura | Filme | Sessao | Compromisso;
             <input [(ngModel)]="f.hora" name="hora" class="campo" type="time" aria-label="Hora (opcional)" title="Hora (opcional)" />
             <input [(ngModel)]="f.local" name="local" class="campo" placeholder="Local (opcional)" aria-label="Local" />
           </div>
+          <label class="linha check">
+            <input [(ngModel)]="f.anual" name="anual" type="checkbox" />
+            Repetir todo ano
+          </label>
         }
       }
       <div class="acoes">
@@ -101,6 +98,7 @@ export type Registro = Leitura | Filme | Sessao | Compromisso;
     .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
     .minutos { display: flex; align-items: center; gap: 0.4rem; }
     .filme-escolhido { display: flex; gap: 0.5rem; align-items: center; }
+    .cresce { flex: 1; }
     .filme-escolhido img { width: 40px; height: 60px; object-fit: cover; border-radius: 0; }
     textarea { resize: vertical; }
     .acoes { display: flex; justify-content: flex-end; gap: 0.5rem; }
@@ -114,7 +112,6 @@ export class RegistroForm implements OnInit {
   readonly fechar = output<void>();
 
   protected readonly cor = computed(() => CATEGORIAS[this.tipo()].cor);
-  protected readonly livrosAbertos = computed(() => this.store.livros().filter((l) => l.status !== 'lido'));
 
   protected f = {
     data: '',
@@ -124,26 +121,29 @@ export class RegistroForm implements OnInit {
     ano: null as number | null,
     poster: '',
     tmdb_id: null as number | null,
-    livroId: null as number | null,
-    paginas: null as number | null,
-    terminou: false,
+    autor: '',
+    capa: '',
     materia: '',
     minutos: 30,
     nota: '',
     hora: '',
     local: '',
+    anual: false,
   };
 
   ngOnInit() {
     this.f.data = this.data();
-    this.f.livroId = this.livrosAbertos()[0]?.id ?? null;
     this.f.materia = this.store.materias()[0] ?? '';
     const r = this.registro();
-    if (r) Object.assign(this.f, r, 'livro_id' in r ? { livroId: r.livro_id } : {});
+    if (r) Object.assign(this.f, r);
   }
 
   protected escolherFilme(e: FilmeEncontrado) {
     Object.assign(this.f, { titulo: e.titulo, ano: e.ano, poster: e.poster, tmdb_id: e.tmdb_id });
+  }
+
+  protected escolherLivro(l: LivroEncontrado) {
+    Object.assign(this.f, { titulo: l.titulo, autor: l.autor, ano: l.ano, capa: l.capa });
   }
 
   protected salvar() {
@@ -157,11 +157,15 @@ export class RegistroForm implements OnInit {
         id ? this.store.atualizarFilme(id, filme) : this.store.registrarFilme(filme);
         break;
       }
-      case 'leitura':
-        if (id) this.store.editarLeitura(id, { data, paginas: v.paginas ?? 0 });
-        else if (v.livroId) this.store.registrarLeitura({ data, livroId: v.livroId, paginas: v.paginas ?? 0, terminou: v.terminou, estrelas: v.estrelas, comentario: v.comentario });
-        else return;
+      case 'leitura': {
+        if (!v.titulo) return;
+        const antes = this.registro() as Livro | null;
+        // trocou o título sem escolher outra capa: deixa o backend achar a capa do livro novo
+        const capa = antes && v.titulo !== antes.titulo && v.capa === antes.capa ? '' : v.capa;
+        const livro = { data, titulo: v.titulo, autor: v.autor, ano: v.ano, estrelas: v.estrelas, comentario: v.comentario, capa };
+        id ? this.store.atualizarLivro(id, livro) : this.store.registrarLivro(livro);
         break;
+      }
       case 'estudo': {
         if (!v.minutos || !v.materia) return;
         const sessao = { data, materia: v.materia, minutos: v.minutos, nota: v.nota };
@@ -170,7 +174,7 @@ export class RegistroForm implements OnInit {
       }
       case 'compromisso': {
         if (!v.titulo) return; // hora é opcional: aniversário ou entrega valem o dia todo
-        const c = { data, titulo: v.titulo, hora: v.hora, local: v.local };
+        const c = { data, titulo: v.titulo, hora: v.hora, local: v.local, anual: v.anual };
         id ? this.store.editarCompromisso(id, c) : this.store.registrarCompromisso(c);
         break;
       }

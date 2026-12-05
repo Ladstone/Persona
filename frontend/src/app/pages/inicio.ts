@@ -6,7 +6,7 @@ import { Estrelas } from '../components/estrelas';
 import { Registro, RegistroForm, TipoRegistro } from '../components/registro-form';
 import { MenuAcoes } from '../components/menu-acoes';
 import { FormsModule } from '@angular/forms';
-import { Jogo, TIMES } from '../persona.store';
+import { Frequencia, Jogo, TIMES, proximaOcorrencia } from '../persona.store';
 
 type TipoForm = TipoRegistro;
 
@@ -52,14 +52,13 @@ export class Inicio {
   protected readonly selecionado = signal(this.store.hoje);
   protected readonly dia = computed(() => this.store.doDia(this.selecionado()));
   protected readonly futuro = computed(() => this.selecionado() > this.store.hoje);
-  protected readonly mesSelecionado = computed(() => this.selecionado().slice(0, 7));
   protected readonly rotuloDia = computed(() => {
     if (this.selecionado() === this.store.hoje) return 'Hoje';
     return new Date(this.selecionado() + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
   });
   protected readonly vazio = computed(() => {
     const d = this.dia();
-    return !d.academia && !d.leituras.length && !d.filmes.length && !d.sessoes.length && !d.compromissos.length && !d.jogos.length;
+    return !d.academia && !d.livros.length && !d.filmes.length && !d.sessoes.length && !d.compromissos.length && !d.jogos.length;
   });
   protected selecionar(data: string) {
     this.selecionado.set(data);
@@ -81,7 +80,7 @@ export class Inicio {
   // edição do checklist
   protected readonly editandoChecklist = signal(false);
   protected novoItem = '';
-  protected novoItemFrequencia: 'diario' | 'mensal' = 'diario';
+  protected novoItemFrequencia: Frequencia = 'diario';
   protected adicionarItem() {
     if (!this.novoItem.trim()) return;
     this.store.adicionarItem(this.novoItem.trim(), this.novoItemFrequencia);
@@ -108,6 +107,7 @@ export class Inicio {
   protected readonly proximos = computed(() =>
     this.store
       .compromissos()
+      .map((c) => ({ ...c, data: proximaOcorrencia(c, this.store.hoje) }))
       .filter((c) => c.data >= this.store.hoje)
       .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora))
       .slice(0, 5),

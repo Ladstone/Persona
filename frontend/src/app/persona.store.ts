@@ -20,7 +20,7 @@ export type Categoria = 'academia' | 'leitura' | 'filme' | 'estudo' | 'compromis
 // categorias que aparecem no calendário, cada uma com sua cor de marca-texto
 export const CATEGORIAS: Record<Categoria, { nome: string; cor: string }> = {
   academia: { nome: 'Academia', cor: '#9fd3f5' },
-  leitura: { nome: 'Leitura', cor: '#f5e663' },
+  leitura: { nome: 'Livro', cor: '#f5e663' },
   filme: { nome: 'Filme', cor: '#f9c08a' },
   estudo: { nome: 'Estudo', cor: '#a8e6a1' },
   compromisso: { nome: 'Lembrete', cor: '#f4a6c6' },
@@ -34,24 +34,16 @@ export const TIMES: Record<'nets' | 'santa-cruz', { nome: string; logo: string }
 };
 export const LISTA_CATEGORIAS = Object.keys(CATEGORIAS) as Categoria[];
 
-export type StatusLivro = 'lendo' | 'quero ler' | 'lido';
+// livro lido: um registro com a data em que terminou, como os filmes
 export interface Livro {
   id: number;
+  data: string;
   titulo: string;
   autor: string;
-  status: StatusLivro;
-  pagina: number;
-  paginas: number;
+  ano: number | null;
   estrelas: number;
   comentario: string;
   capa: string;
-}
-export interface Leitura {
-  id: number;
-  data: string;
-  livro_id: number;
-  paginas: number;
-  terminou: boolean;
 }
 export interface Filme {
   id: number;
@@ -76,17 +68,39 @@ export interface TarefaEstudo {
   titulo: string;
   feito: boolean;
 }
+export type Frequencia = 'diario' | 'semanal';
+
+// o lembrete acontece neste dia? (os anuais repetem no mesmo dia e mês dos anos seguintes)
+export function ocorreEm(c: Compromisso, data: string) {
+  return c.data === data || (c.anual && data > c.data && c.data.slice(5) === data.slice(5));
+}
+// próxima vez (a partir de "desde") que o lembrete acontece
+export function proximaOcorrencia(c: Compromisso, desde: string) {
+  if (!c.anual || c.data >= desde) return c.data;
+  const ano = Number(desde.slice(0, 4));
+  const nesteAno = `${ano}${c.data.slice(4)}`;
+  return nesteAno >= desde ? nesteAno : `${ano + 1}${c.data.slice(4)}`;
+}
+// domingo que começa a semana do dia (a semana do calendário começa no domingo)
+export function inicioDaSemana(data: string) {
+  const [a, m, d] = data.split('-').map(Number);
+  const dia = new Date(a, m - 1, d);
+  dia.setDate(d - dia.getDay());
+  return iso(dia);
+}
+
 export interface Compromisso {
   id: number;
   data: string;
   titulo: string;
   hora: string;
   local: string;
+  anual: boolean; // repete todo ano na mesma data
 }
 export interface ItemChecklist {
   id: number;
   titulo: string;
-  frequencia: 'diario' | 'mensal';
+  frequencia: Frequencia;
   feitos: ReadonlySet<string>;
 }
 
@@ -123,7 +137,6 @@ export interface FilmeEncontrado {
 interface Estado {
   academia: string[];
   livros: Livro[];
-  leituras: Leitura[];
   filmes: Filme[];
   materias: string[];
   sessoes: Sessao[];
@@ -168,7 +181,6 @@ export class PersonaStore {
 
   readonly academia = signal<ReadonlySet<string>>(new Set());
   readonly livros = signal<Livro[]>([]);
-  readonly leituras = signal<Leitura[]>([]);
   readonly filmes = signal<Filme[]>([]);
   readonly materias = signal<string[]>([]);
   readonly sessoes = signal<Sessao[]>([]);
@@ -189,7 +201,6 @@ export class PersonaStore {
       const e = await firstValueFrom(this.http.get<Estado>('/api/estado'));
       this.academia.set(new Set(e.academia));
       this.livros.set(e.livros);
-      this.leituras.set(e.leituras);
       this.filmes.set(e.filmes);
       this.materias.set(e.materias);
       this.sessoes.set(e.sessoes);
@@ -257,42 +268,13 @@ export class PersonaStore {
     this.chamar(this.alternarRemoto(`/api/academia/${data}`, marcar), inverter);
   }
 
-  // ---------- livros e leituras ----------
-  async registrarLeitura(r: { data: string; livroId: number; paginas: number; terminou: boolean; estrelas: number; comentario: string }) {
-    const res = await this.chamar(
-      this.post<{ leitura: Leitura; livro: Livro }>('/api/leituras', {
-        data: r.data,
-        livro_id: r.livroId,
-        paginas: r.paginas,
-        terminou: r.terminou,
-        estrelas: r.estrelas,
-        comentario: r.comentario,
-      }),
-    );
-    if (!res) return;
-    this.leituras.update((l) => [...l, res.leitura]);
-    this.livros.update((l) => l.map((b) => (b.id === res.livro.id ? res.livro : b)));
-  }
-  async editarLeitura(id: number, mudancas: { data?: string; paginas?: number }) {
-    const res = await this.chamar(this.patch<{ leitura: Leitura; livro: Livro }>(`/api/leituras/${id}`, mudancas));
-    if (!res) return;
-    this.trocar(this.leituras, res.leitura);
-    this.trocar(this.livros, res.livro);
-  }
-  async apagarLeitura(id: number) {
-    const res = await this.chamar(() => firstValueFrom(this.http.delete<{ livro: Livro }>(`/api/leituras/${id}`)));
-    if (!res) return;
-    this.leituras.update((l) => l.filter((x) => x.id !== id));
-    this.trocar(this.livros, res.livro);
-  }
-  async adicionarLivro(l: Partial<Livro>) {
+  // ---------- livros ----------
+  async registrarLivro(l: Omit<Livro, 'id'>) {
     const livro = await this.chamar(this.post<Livro>('/api/livros', l));
     if (livro) this.livros.update((lista) => [...lista, livro]);
-    return livro;
   }
-  async apagarLivro(id: number) {
-    await this.apagarDe(this.livros, `/api/livros/${id}`, id);
-    this.leituras.update((l) => l.filter((x) => x.livro_id !== id));
+  apagarLivro(id: number) {
+    return this.apagarDe(this.livros, `/api/livros/${id}`, id);
   }
   buscarLivros(q: string) {
     return firstValueFrom(this.http.get<LivroEncontrado[]>('/api/busca/livros', { params: { q } }));
@@ -371,11 +353,11 @@ export class PersonaStore {
     return this.apagarDe(this.compromissos, `/api/compromissos/${id}`, id);
   }
 
-  // ---------- checklist (diário e mensal) ----------
+  // ---------- checklist (diário e semanal) ----------
   private comSet(i: Omit<ItemChecklist, 'feitos'> & { feitos: string[] }): ItemChecklist {
     return { ...i, feitos: new Set(i.feitos) };
   }
-  async adicionarItem(titulo: string, frequencia: 'diario' | 'mensal') {
+  async adicionarItem(titulo: string, frequencia: Frequencia) {
     const i = await this.chamar(this.post<Omit<ItemChecklist, 'feitos'> & { feitos: string[] }>('/api/checklist', { titulo, frequencia }));
     if (i) this.itens.update((l) => [...l, this.comSet(i)]);
   }
@@ -387,7 +369,7 @@ export class PersonaStore {
     return this.apagarDe(this.itens, `/api/checklist/${id}`, id);
   }
   readonly diarios = computed(() => this.itens().filter((i) => i.frequencia === 'diario'));
-  readonly mensais = computed(() => this.itens().filter((i) => i.frequencia === 'mensal'));
+  readonly semanais = computed(() => this.itens().filter((i) => i.frequencia === 'semanal'));
   private trocarFeitos(id: number, feitos: ReadonlySet<string>) {
     this.itens.update((l) => l.map((i) => (i.id === id ? { ...i, feitos } : i)));
   }
@@ -399,21 +381,25 @@ export class PersonaStore {
     this.trocarFeitos(id, alternarNoSet(antes, data));
     this.chamar(this.alternarRemoto(`/api/checklist/${id}/marcacoes/${data}`, marcar), () => this.trocarFeitos(id, antes));
   }
-  feitoNoMes(item: ItemChecklist, mes: string) {
-    return [...item.feitos].some((d) => d.startsWith(mes));
+  private daSemana(item: ItemChecklist, data: string) {
+    const semana = inicioDaSemana(data);
+    return [...item.feitos].filter((d) => inicioDaSemana(d) === semana);
   }
-  // item mensal: desmarcar apaga as marcações do mês; marcar registra no dia escolhido
-  alternarMensal(id: number, data: string) {
+  feitoNaSemana(item: ItemChecklist, data: string) {
+    return this.daSemana(item, data).length > 0;
+  }
+  // item semanal: desmarcar apaga as marcações da semana; marcar registra no dia escolhido
+  alternarSemanal(id: number, data: string) {
     const item = this.itens().find((i) => i.id === id);
     if (!item) return;
     const antes = item.feitos;
-    const doMes = [...antes].filter((d) => d.startsWith(data.slice(0, 7)));
+    const daSemanaAtual = this.daSemana(item, data);
     const depois = new Set(antes);
-    if (doMes.length) doMes.forEach((d) => depois.delete(d));
+    if (daSemanaAtual.length) daSemanaAtual.forEach((d) => depois.delete(d));
     else depois.add(data);
     this.trocarFeitos(id, depois);
     const pedidos = async () => {
-      if (doMes.length) await Promise.all(doMes.map((d) => this.alternarRemoto(`/api/checklist/${id}/marcacoes/${d}`, false)()));
+      if (daSemanaAtual.length) await Promise.all(daSemanaAtual.map((d) => this.alternarRemoto(`/api/checklist/${id}/marcacoes/${d}`, false)()));
       else await this.alternarRemoto(`/api/checklist/${id}/marcacoes/${data}`, true)();
     };
     this.chamar(pedidos, () => this.trocarFeitos(id, antes));
@@ -424,13 +410,11 @@ export class PersonaStore {
   doDia(data: string) {
     return {
       academia: this.academia().has(data),
-      leituras: this.leituras()
-        .filter((l) => l.data === data)
-        .map((l) => ({ ...l, livro: this.livros().find((b) => b.id === l.livro_id) })),
+      livros: this.livros().filter((l) => l.data === data),
       filmes: this.filmes().filter((f) => f.data === data),
       sessoes: this.sessoes().filter((s) => s.data === data),
       compromissos: this.compromissos()
-        .filter((c) => c.data === data)
+        .filter((c) => ocorreEm(c, data))
         .sort((a, b) => a.hora.localeCompare(b.hora)),
       jogos: this.jogos().filter((j) => j.data === data),
       habitosFeitos: this.diarios().filter((i) => i.feitos.has(data)).length,
@@ -441,7 +425,7 @@ export class PersonaStore {
     const d = this.doDia(data);
     const cats: Categoria[] = [];
     if (d.academia) cats.push('academia');
-    if (d.leituras.length) cats.push('leitura');
+    if (d.livros.length) cats.push('leitura');
     if (d.filmes.length) cats.push('filme');
     if (d.sessoes.length) cats.push('estudo');
     if (d.compromissos.length) cats.push('compromisso');
@@ -461,12 +445,10 @@ export class PersonaStore {
     return n;
   }
   readonly sequencias = computed(() => {
-    const leituras = new Set(this.leituras().map((l) => l.data));
     const sessoes = new Set(this.sessoes().map((s) => s.data));
     const diarios = this.diarios();
     return [
       { cat: 'academia' as Categoria, n: this.sequenciaDe((d) => this.academia().has(d)) },
-      { cat: 'leitura' as Categoria, n: this.sequenciaDe((d) => leituras.has(d)) },
       { cat: 'estudo' as Categoria, n: this.sequenciaDe((d) => sessoes.has(d)) },
       { cat: 'habitos' as Categoria, n: diarios.length ? this.sequenciaDe((d) => diarios.every((i) => i.feitos.has(d))) : 0 },
     ];

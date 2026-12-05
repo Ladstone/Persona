@@ -1,6 +1,6 @@
 # Persona
 
-Calendário pessoal da vida: em cada dia você registra academia, leitura, filmes, estudo, compromissos e o checklist.
+Calendário pessoal da vida: em cada dia você registra academia, livros, filmes, estudo, lembretes (aniversários, entregas) e o checklist diário e semanal.
 Os jogos do Brooklyn Nets e do Santa Cruz entram sozinhos no calendário.
 Instalável no celular e no desktop (PWA).
 

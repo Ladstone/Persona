@@ -94,6 +94,9 @@
                   <strong class="casual">{{ c.hora }}</strong>
                 }
                 {{ c.titulo }}
+                @if (c.anual) {
+                  <span class="muted"> · todo ano</span>
+                }
                 @if (c.local) {
                   <span class="muted"> em {{ c.local }}</span>
                 }
@@ -112,23 +115,22 @@
             </div>
           </li>
         }
-        @for (l of dia().leituras; track l.id) {
+        @for (l of dia().livros; track l.id) {
           <li [style.--cor]="categorias.leitura.cor">
             @if (editandoEste('leitura', l.id)) {
               <app-registro-form tipo="leitura" [data]="selecionado()" [registro]="l" (fechar)="editando.set(null)" />
             } @else {
               <div class="conteudo">
-                @if (l.terminou) {
-                  Terminei <strong>{{ l.livro?.titulo }}</strong>
-                  @if (l.livro?.estrelas) {
-                    <app-estrelas class="est" [valor]="l.livro!.estrelas" [somenteLeitura]="true" />
-                  }
-                } @else {
-                  Li <strong>{{ l.paginas }} páginas</strong> de {{ l.livro?.titulo }}
+                Terminei <strong>{{ l.titulo }}</strong>
+                @if (l.estrelas) {
+                  <app-estrelas class="est" [valor]="l.estrelas" [somenteLeitura]="true" />
+                }
+                @if (l.comentario) {
+                  <p class="comentario">{{ l.comentario }}</p>
                 }
               </div>
               <div class="acoes">
-                <app-menu-acoes oque="leitura" [editavel]="!l.terminou" (editar)="editar('leitura', l)" (apagar)="store.apagarLeitura(l.id)" />
+                <app-menu-acoes [oque]="l.titulo" (editar)="editar('leitura', l)" (apagar)="store.apagarLivro(l.id)" />
               </div>
             }
           </li>
@@ -186,7 +188,7 @@
           @for (item of store.itens(); track item.id) {
             <li>
               <input #nome class="campo" [value]="item.titulo" [attr.aria-label]="'Nome de ' + item.titulo" (change)="renomear(item.id, item.titulo, nome.value)" />
-              <span class="muted freq">{{ item.frequencia === 'diario' ? 'todo dia' : 'todo mês' }}</span>
+              <span class="muted freq">{{ item.frequencia === 'diario' ? 'todo dia' : 'toda semana' }}</span>
               <app-menu-acoes [editavel]="false" [oque]="item.titulo" (apagar)="store.removerItem(item.id)" />
             </li>
           }
@@ -195,7 +197,7 @@
           <input [(ngModel)]="novoItem" name="novoItem" class="campo" placeholder="Novo item" aria-label="Novo item do checklist" />
           <select [(ngModel)]="novoItemFrequencia" name="freq" class="campo" aria-label="Frequência">
             <option value="diario">Todo dia</option>
-            <option value="mensal">Todo mês</option>
+            <option value="semanal">Toda semana</option>
           </select>
           <button class="btn" type="submit">Adicionar</button>
         </form>
@@ -214,16 +216,16 @@
           }
         </ul>
 
-        @if (store.mensais().length) {
-          <h3 class="sub">Este mês</h3>
+        @if (store.semanais().length) {
+          <h3 class="sub">Esta semana</h3>
           <ul class="lista">
-            @for (item of store.mensais(); track item.id) {
+            @for (item of store.semanais(); track item.id) {
               <li
                 app-check-item
                 [titulo]="item.titulo"
                 [cor]="categorias.habitos.cor"
-                [feito]="store.feitoNoMes(item, mesSelecionado())"
-                (alternar)="store.alternarMensal(item.id, selecionado())"
+                [feito]="store.feitoNaSemana(item, selecionado())"
+                (alternar)="store.alternarSemanal(item.id, selecionado())"
               ></li>
             }
           </ul>
