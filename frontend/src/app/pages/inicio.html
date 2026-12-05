@@ -69,7 +69,7 @@
 
     @if (vazio() && !aberto()) {
       <p class="muted vazio">
-        {{ futuro() ? 'Nada marcado para este dia. Adicione um compromisso.' : 'Nada registrado neste dia ainda.' }}
+        {{ futuro() ? 'Nada marcado para este dia. Adicione um lembrete.' : 'Nada registrado neste dia ainda.' }}
       </p>
     }
 
@@ -90,7 +90,10 @@
               <app-registro-form tipo="compromisso" [data]="selecionado()" [registro]="c" (fechar)="editando.set(null)" />
             } @else {
               <div class="conteudo">
-                <strong class="casual">{{ c.hora }}</strong> {{ c.titulo }}
+                @if (c.hora) {
+                  <strong class="casual">{{ c.hora }}</strong>
+                }
+                {{ c.titulo }}
                 @if (c.local) {
                   <span class="muted"> em {{ c.local }}</span>
                 }
@@ -233,13 +236,13 @@
 <section class="lateral">
   @if (proximos().length) {
     <section class="proximos">
-      <h2>Próximos compromissos</h2>
+      <h2>Próximos lembretes</h2>
       <ul>
         @for (c of proximos(); track c.id) {
           <li>
             <button class="link-dia" (click)="irPara(c.data)">
               <span class="quando">{{ quando(c.data) }}</span>
-              <strong class="casual hora">{{ c.hora }}</strong>
+              <strong class="casual hora" [class.dia-todo]="!c.hora">{{ c.hora || 'dia todo' }}</strong>
               <span class="nome">{{ c.titulo }}</span>
             </button>
           </li>

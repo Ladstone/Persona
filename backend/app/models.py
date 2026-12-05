@@ -138,7 +138,7 @@ class TarefaAtualizar(SQLModel):
 # ---------- compromissos ----------
 class CompromissoBase(SQLModel):
     data: date = Field(index=True)
-    hora: str  # "HH:MM"
+    hora: str = ""  # "HH:MM"; vazio = o dia todo (aniversário, entrega)
     titulo: str
     local: str = ""
 

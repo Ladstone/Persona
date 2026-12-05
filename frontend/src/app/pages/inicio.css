@@ -312,3 +312,7 @@
   justify-content: flex-start;
   align-items: center;
 }
+.proximos .hora.dia-todo {
+  font-size: 0.8rem;
+  font-weight: 700;
+}

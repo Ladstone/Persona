@@ -23,7 +23,7 @@ export const CATEGORIAS: Record<Categoria, { nome: string; cor: string }> = {
   leitura: { nome: 'Leitura', cor: '#f5e663' },
   filme: { nome: 'Filme', cor: '#f9c08a' },
   estudo: { nome: 'Estudo', cor: '#a8e6a1' },
-  compromisso: { nome: 'Compromisso', cor: '#f4a6c6' },
+  compromisso: { nome: 'Lembrete', cor: '#f4a6c6' },
   jogo: { nome: 'Jogos', cor: '#c3c9d4' },
   habitos: { nome: 'Checklist', cor: '#cdb4f5' },
 };

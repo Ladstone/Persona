@@ -120,3 +120,8 @@ def test_filme_sem_poster_ganha_um_ao_registrar(client, monkeypatch):
     assert f["poster"] == "https://img/Bacurau.jpg"
     f = client.patch(f"/api/filmes/{f['id']}", json={"estrelas": 4}).json()
     assert f["poster"] == "https://img/Bacurau.jpg"
+
+
+def test_lembrete_sem_hora(client):
+    r = client.post("/api/compromissos", json={"data": "2026-12-10", "titulo": "Aniversário da Ana"})
+    assert r.status_code == 201 and r.json()["hora"] == ""

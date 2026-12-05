@@ -70,9 +70,9 @@ export type Registro = Leitura | Filme | Sessao | Compromisso;
           <input [(ngModel)]="f.nota" name="nota" class="campo" placeholder="O que estudou? (opcional)" aria-label="O que estudou" />
         }
         @case ('compromisso') {
-          <input [(ngModel)]="f.titulo" name="titulo" class="campo" placeholder="Compromisso" aria-label="Compromisso" />
+          <input [(ngModel)]="f.titulo" name="titulo" class="campo" placeholder="Ex.: aniversário da Ana, entregar trabalho" aria-label="Lembrete" />
           <div class="duas">
-            <input [(ngModel)]="f.hora" name="hora" class="campo" type="time" aria-label="Hora" />
+            <input [(ngModel)]="f.hora" name="hora" class="campo" type="time" aria-label="Hora (opcional)" title="Hora (opcional)" />
             <input [(ngModel)]="f.local" name="local" class="campo" placeholder="Local (opcional)" aria-label="Local" />
           </div>
         }
@@ -169,7 +169,7 @@ export class RegistroForm implements OnInit {
         break;
       }
       case 'compromisso': {
-        if (!v.titulo || !v.hora) return;
+        if (!v.titulo) return; // hora é opcional: aniversário ou entrega valem o dia todo
         const c = { data, titulo: v.titulo, hora: v.hora, local: v.local };
         id ? this.store.editarCompromisso(id, c) : this.store.registrarCompromisso(c);
         break;
