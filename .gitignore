@@ -1,0 +1,18 @@
+# Python
+backend/.venv/
+__pycache__/
+*.pyc
+backend/*.db
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/.eslintcache
+
+# Misc
+.env
+.vscode/
+.DS_Store
+
+# Atalho local da skill (recriado com `npx skills add`; symlinks quebram no Windows)
+.claude/
