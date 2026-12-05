@@ -3,11 +3,12 @@ backend/.venv/
 __pycache__/
 *.pyc
 backend/*.db
+.pytest_cache/
 
 # Node
 frontend/node_modules/
 frontend/dist/
-frontend/.eslintcache
+frontend/.angular/
 
 # Misc
 .env

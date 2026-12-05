@@ -1,10 +1,11 @@
 # Persona
 
-Checklist pessoal da vida: hábitos diários e mensais, agenda, academia, livros, filmes, estudos e anotações.
+Calendário pessoal da vida: em cada dia você registra academia, leitura, filmes, estudo, compromissos e o checklist.
+Os jogos do Brooklyn Nets e do Santa Cruz entram sozinhos no calendário.
 Instalável no celular e no desktop (PWA).
 
 ## Stack
-- **Frontend:** Vue 3 + Vite + Pinia + Vue Router + vite-plugin-pwa (`frontend/`)
+- **Frontend:** Angular 22 (standalone + signals) com PWA (`@angular/pwa`) (`frontend/`)
 - **Backend:** Python + FastAPI + SQLModel + SQLite (`backend/`)
 
 ## Rodando em desenvolvimento
@@ -13,13 +14,28 @@ Backend (porta 8000):
 ```bash
 cd backend
 py -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\pip install -r requirements-dev.txt
+.venv\Scripts\python -m app.seed      # opcional: dados de exemplo (--forcar apaga e recria)
 .venv\Scripts\uvicorn app.main:app --reload
 ```
+- Banco SQLite em `backend/persona.db` (outro caminho: variável `PERSONA_DB`).
+- Documentação da API: http://localhost:8000/docs
+- Testes: `.venv\Scripts\python -m pytest`
 
-Frontend (porta 5173, faz proxy de `/api` para o backend):
+Frontend (porta 4200, faz proxy de `/api` para o backend via `proxy.conf.json`):
 ```bash
 cd frontend
 npm install
-npm run dev
+npx ng serve
 ```
+Requer Node 24.15+ (ou 22.22+).
+
+## Configuração (backend/.env)
+Copie `backend/.env.example` para `backend/.env`:
+- `TMDB_TOKEN`: ativa a busca de filmes (TMDB). Sem ele, o filme é digitado à mão.
+- `THESPORTSDB_KEY`: jogos do Santa Cruz. A chave gratuita (`123`) traz só parte dos jogos.
+
+## Jogos automáticos
+- Brooklyn Nets: ESPN (temporada completa, sem chave).
+- Santa Cruz: ESPN (Copa do Brasil) + TheSportsDB (Pernambucano, Série C).
+- Guardados no banco e atualizados uma vez por dia, em segundo plano (`GET /api/jogos?atualizar=true` força na hora).
