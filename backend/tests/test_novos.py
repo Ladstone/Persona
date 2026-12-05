@@ -64,17 +64,6 @@ def test_jogos_salvos_e_atualizados_uma_vez_por_dia(client, monkeypatch):
     assert "jogos" not in client.get("/api/estado").json()
 
 
-def test_apagar_leitura_desfaz_no_livro(client):
-    livro = client.post("/api/livros", json={"titulo": "Duna", "paginas": 100}).json()
-    l1 = client.post("/api/leituras", json={"data": "2026-12-01", "livro_id": livro["id"], "paginas": 40}).json()["leitura"]
-    fim = client.post("/api/leituras", json={"data": "2026-12-02", "livro_id": livro["id"], "paginas": 60, "terminou": True}).json()
-    assert fim["livro"]["status"] == "lido"
-    r = client.delete(f"/api/leituras/{fim['leitura']['id']}").json()
-    assert r["livro"]["status"] == "lendo" and r["livro"]["pagina"] == 40
-    r = client.patch(f"/api/leituras/{l1['id']}", json={"paginas": 25}).json()
-    assert r["livro"]["pagina"] == 25 and r["leitura"]["paginas"] == 25
-
-
 def test_editar_registros(client):
     s = client.post("/api/sessoes", json={"data": "2026-12-04", "materia": "Cálculo", "minutos": 50}).json()
     assert client.patch(f"/api/sessoes/{s['id']}", json={"minutos": 70}).json()["minutos"] == 70
@@ -125,3 +114,47 @@ def test_filme_sem_poster_ganha_um_ao_registrar(client, monkeypatch):
 def test_lembrete_sem_hora(client):
     r = client.post("/api/compromissos", json={"data": "2026-12-10", "titulo": "Aniversário da Ana"})
     assert r.status_code == 201 and r.json()["hora"] == ""
+
+
+def test_lembrete_anual_e_checklist_semanal(client):
+    c = client.post("/api/compromissos", json={"data": "2026-03-15", "titulo": "Aniversário da Ana", "anual": True}).json()
+    assert c["anual"] is True
+    assert client.patch(f"/api/compromissos/{c['id']}", json={"anual": False}).json()["anual"] is False
+    assert client.post("/api/checklist", json={"titulo": "Faxina", "frequencia": "semanal"}).status_code == 201
+    assert client.post("/api/checklist", json={"titulo": "Pagar contas", "frequencia": "mensal"}).status_code == 422
+
+
+def test_migracao_de_banco_antigo(tmp_path, monkeypatch):
+    from sqlalchemy import create_engine, text
+
+    from app import db
+
+    antigo = create_engine(f"sqlite:///{tmp_path / 'antigo.db'}")
+    with antigo.begin() as con:
+        con.execute(text("CREATE TABLE compromisso (id INTEGER PRIMARY KEY, data DATE, hora VARCHAR, titulo VARCHAR, local VARCHAR)"))
+        con.execute(text("CREATE TABLE item_checklist (id INTEGER PRIMARY KEY, titulo VARCHAR, frequencia VARCHAR, ativo BOOLEAN)"))
+        con.execute(text("INSERT INTO compromisso VALUES (1, '2026-12-10', '', 'Entrega', '')"))
+        con.execute(text("INSERT INTO item_checklist VALUES (1, 'Pagar contas', 'mensal', 1)"))
+    monkeypatch.setattr(db, "engine", antigo)
+    db.init_db()
+    with antigo.begin() as con:
+        assert con.execute(text("SELECT anual FROM compromisso")).scalar() == 0
+        assert con.execute(text("SELECT frequencia FROM item_checklist")).scalar() == "semanal"
+
+
+def test_migracao_de_livros_antigos(tmp_path, monkeypatch):
+    from sqlalchemy import create_engine, text
+
+    from app import db
+
+    antigo = create_engine(f"sqlite:///{tmp_path / 'antigo.db'}")
+    with antigo.begin() as con:
+        con.execute(text("CREATE TABLE livro (id INTEGER PRIMARY KEY, titulo VARCHAR, autor VARCHAR, status VARCHAR, pagina INTEGER, paginas INTEGER, estrelas INTEGER, comentario VARCHAR, capa VARCHAR)"))
+        con.execute(text("CREATE TABLE leitura (id INTEGER PRIMARY KEY, data DATE, livro_id INTEGER, paginas INTEGER, terminou BOOLEAN)"))
+        con.execute(text("INSERT INTO livro VALUES (1, 'Duna', 'Herbert', 'lido', 100, 100, 5, 'Ótimo', '')"))
+        con.execute(text("INSERT INTO leitura VALUES (1, '2026-11-01', 1, 40, 0), (2, '2026-11-20', 1, 60, 1)"))
+    monkeypatch.setattr(db, "engine", antigo)
+    db.init_db()
+    with antigo.begin() as con:
+        assert con.execute(text("SELECT data, titulo, estrelas, comentario FROM livro")).one() == ("2026-11-20", "Duna", 5, "Ótimo")
+        assert not con.execute(text("SELECT 1 FROM sqlite_master WHERE name='leitura'")).first()

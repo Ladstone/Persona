@@ -125,3 +125,14 @@ def buscar_poster(titulo: str, ano: int | None = None) -> str:
     except (httpx.HTTPError, HTTPException, urllib.error.URLError, TimeoutError, ValueError) as erro:
         log.warning("Pôster de %r não encontrado: %s", titulo, erro)
         return ""
+
+
+def buscar_capa(titulo: str, autor: str = "") -> str:
+    """Capa do primeiro resultado da Open Library. Devolve "" se não achar ou se a internet falhar."""
+    if not titulo.strip() or os.environ.get("PERSONA_POSTERS") == "0":
+        return ""
+    try:
+        return next((l.capa for l in buscar_livros(f"{titulo} {autor}".strip()) if l.capa), "")
+    except HTTPException as erro:
+        log.warning("Capa de %r não encontrada: %s", titulo, erro.detail)
+        return ""

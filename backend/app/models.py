@@ -6,8 +6,7 @@ from typing import Literal
 from sqlalchemy import JSON, Column
 from sqlmodel import Field, SQLModel
 
-StatusLivro = Literal["quero ler", "lendo", "lido"]
-Frequencia = Literal["diario", "mensal"]
+Frequencia = Literal["diario", "semanal"]
 
 
 # ---------- academia: só "fui" ----------
@@ -15,13 +14,12 @@ class Academia(SQLModel, table=True):
     data: date = Field(primary_key=True)
 
 
-# ---------- livros e leituras ----------
+# ---------- livros: um registro por livro lido, como os filmes ----------
 class LivroBase(SQLModel):
+    data: date = Field(index=True)  # dia em que terminou (ou registrou) o livro
     titulo: str
     autor: str = ""
-    status: str = Field(default="quero ler")  # StatusLivro
-    pagina: int = 0
-    paginas: int = 0
+    ano: int | None = None
     estrelas: int = Field(default=0, ge=0, le=5)
     comentario: str = ""
     capa: str = ""
@@ -31,42 +29,14 @@ class Livro(LivroBase, table=True):
     id: int | None = Field(default=None, primary_key=True)
 
 
-class LivroCriar(LivroBase):
-    status: StatusLivro = "quero ler"
-
-
 class LivroAtualizar(SQLModel):
+    data: date | None = None
     titulo: str | None = None
     autor: str | None = None
-    status: StatusLivro | None = None
-    pagina: int | None = Field(default=None, ge=0)
-    paginas: int | None = Field(default=None, ge=0)
+    ano: int | None = None
     estrelas: int | None = Field(default=None, ge=0, le=5)
     comentario: str | None = None
     capa: str | None = None
-
-
-class Leitura(SQLModel, table=True):
-    id: int | None = Field(default=None, primary_key=True)
-    data: date = Field(index=True)
-    livro_id: int = Field(foreign_key="livro.id")
-    paginas: int = 0
-    terminou: bool = False
-
-
-class LeituraAtualizar(SQLModel):
-    data: date | None = None
-    paginas: int | None = Field(default=None, ge=0)
-
-
-class LeituraCriar(SQLModel):
-    data: date
-    livro_id: int
-    paginas: int = Field(default=0, ge=0)
-    terminou: bool = False
-    # usados só quando terminou=True: avaliação do livro
-    estrelas: int = Field(default=0, ge=0, le=5)
-    comentario: str = ""
 
 
 # ---------- filmes ----------
@@ -141,6 +111,7 @@ class CompromissoBase(SQLModel):
     hora: str = ""  # "HH:MM"; vazio = o dia todo (aniversário, entrega)
     titulo: str
     local: str = ""
+    anual: bool = False  # repete todo ano na mesma data (aniversários)
 
 
 class Compromisso(CompromissoBase, table=True):
@@ -152,6 +123,7 @@ class CompromissoAtualizar(SQLModel):
     hora: str | None = None
     titulo: str | None = None
     local: str | None = None
+    anual: bool | None = None
 
 
 # ---------- checklist ----------
@@ -255,7 +227,6 @@ class Sincronizacao(SQLModel, table=True):
 class Estado(SQLModel):
     academia: list[date]
     livros: list[Livro]
-    leituras: list[Leitura]
     filmes: list[Filme]
     materias: list[str]
     sessoes: list[Sessao]

@@ -16,7 +16,6 @@ from app.models import (
     Compromisso,
     Filme,
     ItemChecklist,
-    Leitura,
     Livro,
     Marcacao,
     Materia,
@@ -38,18 +37,11 @@ def semear(db: Session) -> None:
 
     db.add_all(Academia(data=atras(i)) for i in range(1, 120) if i <= 4 or (i > 5 and r.random() < 0.5))
 
-    livros = [
-        Livro(titulo="Torto Arado", autor="Itamar Vieira Junior", status="lendo", pagina=182, paginas=264, capa="https://covers.openlibrary.org/b/isbn/9786580309313-M.jpg"),
-        Livro(titulo="Hábitos Atômicos", autor="James Clear", status="lido", pagina=320, paginas=320, estrelas=4, comentario="Bom para montar o checklist.", capa="https://covers.openlibrary.org/b/isbn/9788550807560-M.jpg"),
-        Livro(titulo="O Hobbit", autor="J. R. R. Tolkien", status="lido", pagina=336, paginas=336, estrelas=5, capa="https://covers.openlibrary.org/b/isbn/9788595084742-M.jpg"),
-        Livro(titulo="Duna", autor="Frank Herbert", status="quero ler", paginas=680, capa="https://covers.openlibrary.org/b/isbn/9788576573135-M.jpg"),
-    ]
-    db.add_all(livros)
-    db.flush()
-    for i in range(40, 0, -1):
-        if i <= 6 or r.random() < 0.6:
-            db.add(Leitura(data=atras(i), livro_id=livros[1 if i > 25 else 0].id, paginas=r.randint(10, 40)))
-    db.add(Leitura(data=atras(26), livro_id=livros[1].id, paginas=18, terminou=True))
+    db.add_all([
+        Livro(data=atras(2), titulo="Torto Arado", autor="Itamar Vieira Junior", ano=2019, estrelas=5, comentario="Que livro.", capa="https://covers.openlibrary.org/b/isbn/9786580309313-M.jpg"),
+        Livro(data=atras(26), titulo="Hábitos Atômicos", autor="James Clear", ano=2018, estrelas=4, comentario="Bom para montar o checklist.", capa="https://covers.openlibrary.org/b/isbn/9788550807560-M.jpg"),
+        Livro(data=atras(60), titulo="O Hobbit", autor="J. R. R. Tolkien", ano=1937, estrelas=5, capa="https://covers.openlibrary.org/b/isbn/9788595084742-M.jpg"),
+    ])
 
     db.add_all([
         Filme(data=atras(3), titulo="Ainda Estou Aqui", ano=2024, estrelas=5, comentario="Fernanda Torres enorme."),
@@ -72,7 +64,7 @@ def semear(db: Session) -> None:
     db.add_all([
         Compromisso(data=hoje, hora="09:30", titulo="Dentista", local="Clínica Sorriso"),
         Compromisso(data=hoje, hora="14:00", titulo="Reunião do TCC", local="Online"),
-        Compromisso(data=atras(-2), hora="19:00", titulo="Aniversário da Ana", local="Casa dela"),
+        Compromisso(data=atras(-2), titulo="Aniversário da Ana", anual=True),
         Compromisso(data=atras(-5), hora="08:00", titulo="Prova de cálculo", local="Sala 204"),
         Compromisso(data=atras(9), hora="10:00", titulo="Médico", local="Posto"),
     ])
@@ -81,9 +73,9 @@ def semear(db: Session) -> None:
         ItemChecklist(titulo="Beber 2 litros de água"),
         ItemChecklist(titulo="Dormir antes da meia-noite"),
         ItemChecklist(titulo="Tomar vitamina"),
-        ItemChecklist(titulo="Pagar contas", frequencia="mensal"),
-        ItemChecklist(titulo="Revisar metas do mês", frequencia="mensal"),
-        ItemChecklist(titulo="Ligar para a vó", frequencia="mensal"),
+        ItemChecklist(titulo="Pagar contas", frequencia="semanal"),
+        ItemChecklist(titulo="Revisar metas da semana", frequencia="semanal"),
+        ItemChecklist(titulo="Ligar para a vó", frequencia="semanal"),
     ]
     db.add_all(itens)
     db.flush()

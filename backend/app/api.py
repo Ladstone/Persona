@@ -23,12 +23,9 @@ from app.models import (
     ItemChecklistCriar,
     ItemChecklistLer,
     Jogo,
-    Leitura,
-    LeituraAtualizar,
-    LeituraCriar,
     Livro,
     LivroAtualizar,
-    LivroCriar,
+    LivroBase,
     Marcacao,
     Materia,
     MateriaCriar,
@@ -95,7 +92,6 @@ def estado(db: SessaoDB):
     return Estado(
         academia=[a.data for a in db.exec(select(Academia))],
         livros=db.exec(select(Livro)).all(),
-        leituras=db.exec(select(Leitura)).all(),
         filmes=db.exec(select(Filme)).all(),
         materias=[m.nome for m in db.exec(select(Materia).order_by(Materia.id))],
         sessoes=db.exec(select(Sessao)).all(),
@@ -150,75 +146,26 @@ def desmarcar_academia(data: date, db: SessaoDB):
 
 # ---------- livros ----------
 @router.post("/livros", response_model=Livro, status_code=201)
-def criar_livro(livro: LivroCriar, db: SessaoDB):
-    return _salvar(db, Livro.model_validate(livro))
+def criar_livro(livro: LivroBase, db: SessaoDB):
+    novo = Livro.model_validate(livro)
+    if not novo.capa:
+        novo.capa = busca.buscar_capa(novo.titulo, novo.autor)
+    return _salvar(db, novo)
 
 
 @router.patch("/livros/{id_}", response_model=Livro)
 def atualizar_livro(id_: int, mudancas: LivroAtualizar, db: SessaoDB):
     livro = _buscar(db, Livro, id_)
+    mudou_titulo = mudancas.titulo is not None and mudancas.titulo != livro.titulo
     _aplicar(livro, mudancas)
+    if mudou_titulo and not mudancas.capa:  # outro livro: troca a capa também
+        livro.capa = busca.buscar_capa(livro.titulo, livro.autor)
     return _salvar(db, livro)
 
 
 @router.delete("/livros/{id_}", status_code=204)
 def apagar_livro(id_: int, db: SessaoDB):
-    for leitura in db.exec(select(Leitura).where(Leitura.livro_id == id_)):
-        db.delete(leitura)
     return _apagar(db, Livro, id_)
-
-
-# ---------- leituras (atualizam o livro) ----------
-@router.post("/leituras", status_code=201)
-def registrar_leitura(r: LeituraCriar, db: SessaoDB) -> dict:
-    livro = _buscar(db, Livro, r.livro_id)
-    leitura = Leitura(data=r.data, livro_id=r.livro_id, paginas=r.paginas, terminou=r.terminou)
-    livro.pagina = min(livro.paginas, livro.pagina + r.paginas) if livro.paginas else livro.pagina + r.paginas
-    if livro.status == "quero ler":
-        livro.status = "lendo"
-    if r.terminou:
-        livro.status = "lido"
-        livro.pagina = livro.paginas or livro.pagina
-        livro.estrelas = r.estrelas
-        livro.comentario = r.comentario
-    db.add(leitura)
-    db.add(livro)
-    db.commit()
-    db.refresh(leitura)
-    db.refresh(livro)
-    return {"leitura": leitura, "livro": livro}
-
-
-@router.patch("/leituras/{id_}")
-def atualizar_leitura(id_: int, mudancas: LeituraAtualizar, db: SessaoDB) -> dict:
-    leitura = _buscar(db, Leitura, id_)
-    livro = _buscar(db, Livro, leitura.livro_id)
-    if mudancas.paginas is not None and not leitura.terminou:
-        livro.pagina = max(0, livro.pagina + mudancas.paginas - leitura.paginas)
-        if livro.paginas:
-            livro.pagina = min(livro.paginas, livro.pagina)
-    _aplicar(leitura, mudancas)
-    db.add(livro)
-    db.add(leitura)
-    db.commit()
-    db.refresh(leitura)
-    db.refresh(livro)
-    return {"leitura": leitura, "livro": livro}
-
-
-@router.delete("/leituras/{id_}")
-def apagar_leitura(id_: int, db: SessaoDB) -> dict:
-    """Apaga a leitura e desfaz o efeito no livro (páginas e, se era o fim, o status)."""
-    leitura = _buscar(db, Leitura, id_)
-    livro = _buscar(db, Livro, leitura.livro_id)
-    livro.pagina = max(0, livro.pagina - leitura.paginas)
-    if leitura.terminou:
-        livro.status = "lendo"
-    db.delete(leitura)
-    db.add(livro)
-    db.commit()
-    db.refresh(livro)
-    return {"livro": livro}
 
 
 # ---------- filmes ----------

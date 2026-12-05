@@ -37,23 +37,12 @@ def test_academia_marca_e_desmarca(client):
     assert client.get("/api/estado").json()["academia"] == []
 
 
-def test_leitura_atualiza_livro_e_termina(client):
-    livro = client.post("/api/livros", json={"titulo": "Duna", "paginas": 100}).json()
-    assert livro["status"] == "quero ler"
-
-    r = client.post("/api/leituras", json={"data": "2026-12-01", "livro_id": livro["id"], "paginas": 30}).json()
-    assert r["livro"]["status"] == "lendo" and r["livro"]["pagina"] == 30
-
-    r = client.post(
-        "/api/leituras",
-        json={"data": "2026-12-02", "livro_id": livro["id"], "paginas": 90, "terminou": True, "estrelas": 5, "comentario": "Ótimo"},
-    ).json()
-    assert r["livro"] == {**r["livro"], "status": "lido", "pagina": 100, "estrelas": 5, "comentario": "Ótimo"}
-    assert len(client.get("/api/estado").json()["leituras"]) == 2
-
-
-def test_leitura_de_livro_inexistente(client):
-    assert client.post("/api/leituras", json={"data": "2026-12-01", "livro_id": 99}).status_code == 404
+def test_livro_e_um_registro_com_data(client):
+    livro = client.post("/api/livros", json={"data": "2026-12-02", "titulo": "Duna", "autor": "Frank Herbert", "estrelas": 5}).json()
+    assert livro["data"] == "2026-12-02" and "status" not in livro and "paginas" not in livro
+    assert client.patch(f"/api/livros/{livro['id']}", json={"comentario": "Ótimo"}).json()["comentario"] == "Ótimo"
+    assert [l["titulo"] for l in client.get("/api/estado").json()["livros"]] == ["Duna"]
+    assert client.delete(f"/api/livros/{livro['id']}").status_code == 204
 
 
 def test_filme_criar_e_avaliar(client):
