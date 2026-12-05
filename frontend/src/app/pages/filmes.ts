@@ -22,25 +22,27 @@ import { RegistroForm } from '../components/registro-form';
 
     <ul class="filmes">
       @for (f of ordenados(); track f.id) {
-        <li class="folha filme">
+        <li class="filme">
           @if (editando() === f.id) {
             <app-registro-form tipo="filme" [data]="f.data" [registro]="f" (fechar)="editando.set(null)" />
           } @else {
-            @if (f.poster) {
-              <img class="poster" [src]="f.poster" [alt]="'Pôster de ' + f.titulo" />
+            @if (f.poster && !semCapa().has(f.id)) {
+              <img class="capa" [src]="f.poster" [alt]="'Pôster de ' + f.titulo" (error)="marcarSemCapa(f.id)" />
+            } @else {
+              <div class="capa capa-falsa casual">{{ f.titulo }}</div>
             }
             <div class="info">
               <div class="linha">
-                <h2>{{ f.titulo }} @if (f.ano) {<span class="muted ano">{{ f.ano }}</span>}</h2>
-                <span class="muted quando">{{ quando(f.data) }}</span>
+                <h2>{{ f.titulo }}</h2>
+                <app-menu-acoes [oque]="f.titulo" (editar)="editar(f)" (apagar)="store.apagarFilme(f.id)" />
               </div>
+              <p class="muted">
+                @if (f.ano) {{{ f.ano }} · }visto em {{ quando(f.data) }}
+              </p>
               <app-estrelas [valor]="f.estrelas" (valorChange)="store.atualizarFilme(f.id, { estrelas: $event })" />
               @if (f.comentario) {
                 <p class="comentario">{{ f.comentario }}</p>
               }
-              <div class="acoes">
-                <app-menu-acoes [oque]="f.titulo" (editar)="editar(f)" (apagar)="store.apagarFilme(f.id)" />
-              </div>
             </div>
           }
         </li>
@@ -54,6 +56,11 @@ export class Filmes {
   protected readonly store = inject(PersonaStore);
   protected readonly registrando = signal(false);
   protected readonly editando = signal<number | null>(null);
+  // pôsteres que não carregaram mostram o título no lugar, como nos livros
+  protected readonly semCapa = signal<ReadonlySet<number>>(new Set());
+  protected marcarSemCapa(id: number) {
+    this.semCapa.update((s) => new Set(s).add(id));
+  }
   protected readonly ordenados = computed(() => [...this.store.filmes()].sort((a, b) => b.data.localeCompare(a.data)));
   protected quando(d: string) {
     return new Date(d + 'T12:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
