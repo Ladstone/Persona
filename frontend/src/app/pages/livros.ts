@@ -1,13 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LivroEncontrado, PersonaStore, StatusLivro } from '../persona.store';
-import { Apagar } from '../components/apagar';
+import { MenuAcoes } from '../components/menu-acoes';
 import { Estrelas } from '../components/estrelas';
 import { Progresso } from '../components/progresso';
 
 @Component({
   selector: 'app-livros',
-  imports: [FormsModule, Apagar, Estrelas, Progresso],
+  imports: [FormsModule, MenuAcoes, Estrelas, Progresso],
   styleUrl: './livros.css',
   template: `
     <div class="cab">
@@ -116,7 +116,7 @@ import { Progresso } from '../components/progresso';
                 <option [value]="a">{{ rotulo(a) }}</option>
               }
             </select>
-            <app-apagar [oque]="l.titulo" (apagar)="store.apagarLivro(l.id)" />
+            <app-menu-acoes [editavel]="false" [oque]="l.titulo" (apagar)="store.apagarLivro(l.id)" />
           </div>
         </div>
       </article>

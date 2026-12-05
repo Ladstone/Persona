@@ -1,12 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Filme, PersonaStore } from '../persona.store';
-import { Apagar } from '../components/apagar';
+import { MenuAcoes } from '../components/menu-acoes';
 import { Estrelas } from '../components/estrelas';
 import { RegistroForm } from '../components/registro-form';
 
 @Component({
   selector: 'app-filmes',
-  imports: [Apagar, Estrelas, RegistroForm],
+  imports: [MenuAcoes, Estrelas, RegistroForm],
   styleUrl: './filmes.css',
   template: `
     <div class="cab">
@@ -39,8 +39,7 @@ import { RegistroForm } from '../components/registro-form';
                 <p class="comentario">{{ f.comentario }}</p>
               }
               <div class="acoes">
-                <button class="acao" (click)="editar(f)">Editar</button>
-                <app-apagar [oque]="f.titulo" (apagar)="store.apagarFilme(f.id)" />
+                <app-menu-acoes [oque]="f.titulo" (editar)="editar(f)" (apagar)="store.apagarFilme(f.id)" />
               </div>
             </div>
           }
