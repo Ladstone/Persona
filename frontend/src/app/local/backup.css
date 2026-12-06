@@ -1,0 +1,76 @@
+:host {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 40rem;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+section {
+  display: grid;
+  gap: 0.75rem;
+}
+.aviso {
+  font-weight: 700;
+}
+.aviso.erro {
+  background: var(--vermelho);
+  color: var(--branco);
+}
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.btn {
+  min-height: 44px;
+  font-weight: 700;
+}
+.btn:disabled {
+  opacity: 0.5;
+}
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  padding: 0.65rem 0;
+}
+li + li {
+  border-top: 1px dashed var(--pauta);
+}
+.linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.quando {
+  display: grid;
+  line-height: 1.35;
+}
+.confirmar {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  padding: 0.85rem;
+  border: 2px solid var(--tinta);
+  background: var(--papel);
+}
+.espaco {
+  margin: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.espaco div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.espaco dd {
+  margin: 0;
+  font-weight: 700;
+}

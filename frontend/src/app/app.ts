@@ -1,8 +1,10 @@
+import { NgComponentOutlet } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { PersonaStore } from './persona.store';
+import { lembrete, temBackup } from './servidor';
 import { TemaService } from './tema';
 
 interface Secao {
@@ -14,7 +16,7 @@ interface Secao {
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [NgComponentOutlet, RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -22,6 +24,7 @@ export class App {
   private readonly router = inject(Router);
   protected readonly store = inject(PersonaStore);
   protected readonly tema = inject(TemaService);
+  protected readonly lembrete = lembrete;
 
   protected readonly secoes: Secao[] = [
     { rota: '/', nome: 'Calendário', icone: 'M4 6h16v14H4zM4 10h16M9 3v5M15 3v5M8 14h2M14 14h2M8 17h2', movel: true },
@@ -32,6 +35,7 @@ export class App {
     { rota: '/musicas', nome: 'Músicas', icone: 'M9 18V6l11-2v12M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z' },
     { rota: '/notas', nome: 'Notas', icone: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5' },
     { rota: '/metas', nome: 'Metas', icone: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 16a4 4 0 100-8 4 4 0 000 8z' },
+    ...(temBackup ? [{ rota: '/backup', nome: 'Backup', icone: 'M4 4h16v5H4zM5 9v11h14V9M10 13h4' }] : []),
   ];
   protected readonly secoesMovel = this.secoes.filter((s) => s.movel);
 

@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { Inicio } from './pages/inicio';
+import { rotasBackup } from './servidor';
 
 export const routes: Routes = [
   { path: '', component: Inicio, title: 'Persona', data: { largo: true } },
@@ -13,5 +14,6 @@ export const routes: Routes = [
   { path: 'notas/:id', loadComponent: () => import('./pages/nota').then((m) => m.NotaEditor), title: 'Nota · Persona' },
   { path: 'metas', loadComponent: () => import('./pages/metas').then((m) => m.Metas), title: 'Metas · Persona' },
   { path: 'mais', loadComponent: () => import('./pages/mais').then((m) => m.Mais), title: 'Mais · Persona' },
+  ...rotasBackup,
   { path: '**', redirectTo: '' },
 ];

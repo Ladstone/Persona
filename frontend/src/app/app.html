@@ -27,6 +27,7 @@
   @if (store.carregando()) {
     <p class="muted carregando">Carregando seus dados…</p>
   } @else {
+    <ng-container *ngComponentOutlet="lembrete" />
     <router-outlet />
   }
 </main>

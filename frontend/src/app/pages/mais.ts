@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { temBackup } from '../servidor';
 import { Tema, TemaService } from '../tema';
 
 @Component({
@@ -12,6 +13,9 @@ import { Tema, TemaService } from '../tema';
       <li><a routerLink="/musicas">Músicas</a></li>
       <li><a routerLink="/notas">Notas</a></li>
       <li><a routerLink="/metas">Metas</a></li>
+      @if (temBackup) {
+        <li><a routerLink="/backup">Backup</a></li>
+      }
     </ul>
 
     <h2 class="sub">Aparência</h2>
@@ -25,6 +29,7 @@ import { Tema, TemaService } from '../tema';
   `,
 })
 export class Mais {
+  protected readonly temBackup = temBackup;
   protected readonly tema = inject(TemaService);
   protected readonly opcoes: { valor: Tema; nome: string }[] = [
     { valor: 'sistema', nome: 'Automático' },
