@@ -413,3 +413,23 @@ def test_exportar_para_o_celular(client, tmp_path):
     assert (conteudo["formato"], conteudo["versao"]) == ("persona", 1)
     assert conteudo["dados"]["materias"] == [{"id": 1, "nome": "Cálculo"}]
     assert [(i["ativo"], i["feitos"]) for i in conteudo["dados"]["itens"]] == [(True, ["2026-12-01", "2026-12-02"]), (False, ["2026-11-01"])]
+
+
+# ---------- canetinha ----------
+def test_riscos_de_cada_aba(client):
+    risco = {"pts": [[1.5, 2], [30, 40.2]], "cor": "azul", "larg": 6, "op": 1}
+    url = "/api/riscos/largo-calendario-2026-12"
+    assert client.put(url, json={"largura": 1068, "tracos": [risco]}).status_code == 204
+    assert client.put("/api/riscos/menu", json={"largura": 220, "tracos": [risco, risco]}).status_code == 204
+    riscos = {r["aba"]: r for r in client.get("/api/estado").json()["riscos"]}
+    assert riscos["largo-calendario-2026-12"] == {"aba": "largo-calendario-2026-12", "largura": 1068, "tracos": [risco]}
+    assert len(riscos["menu"]["tracos"]) == 2
+
+    # trocar, e depois limpar: a aba sai
+    client.put(url, json={"largura": 1068, "tracos": [risco, {**risco, "cor": "verde"}]})
+    assert [t["cor"] for r in client.get("/api/estado").json()["riscos"] if r["aba"] != "menu" for t in r["tracos"]] == ["azul", "verde"]
+    client.put(url, json={"largura": 1068, "tracos": []})
+    assert [r["aba"] for r in client.get("/api/estado").json()["riscos"]] == ["menu"]
+
+    assert client.put(url, json={"largura": 1068, "tracos": [{**risco, "cor": "url(x)"}]}).status_code == 422
+    assert client.put("/api/riscos/Outra_coisa", json={"largura": 1, "tracos": []}).status_code == 422

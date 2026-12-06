@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Annotated, TypeVar
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
+from fastapi import Path as Caminho
 from fastapi.responses import FileResponse
 from sqlmodel import Session, SQLModel, select
 
@@ -51,6 +52,8 @@ from app.models import (
     NotaAtualizar,
     NotaCriar,
     ObsFaixa,
+    Riscos,
+    RiscosEnviar,
     Sessao,
     SessaoAtualizar,
     SessaoBase,
@@ -118,6 +121,7 @@ def estado(db: SessaoDB):
         itens=_itens_com_feitos(db),
         notas=db.exec(select(Nota)).all(),
         metas=db.exec(select(Meta)).all(),
+        riscos=db.exec(select(Riscos)).all(),
     )
 
 
@@ -151,6 +155,20 @@ def buscar_filmes(q: str):
 @router.get("/busca/albuns", response_model=list[busca.AlbumEncontrado])
 def buscar_albuns(q: str):
     return busca.buscar_albuns(q)
+
+
+# ---------- canetinha ----------
+@router.put("/riscos/{aba}", status_code=204)
+def salvar_riscos(aba: Annotated[str, Caminho(pattern=r"^[a-z0-9-]{1,60}$")], enviados: RiscosEnviar, db: SessaoDB):
+    """Troca todos os riscos da aba. Sem nenhum, a aba sai do banco."""
+    atual = db.get(Riscos, aba)
+    if enviados.tracos:
+        atual = atual or Riscos(aba=aba, largura=enviados.largura)
+        atual.sqlmodel_update(enviados.model_dump())
+        db.add(atual)
+    elif atual is not None:
+        db.delete(atual)
+    db.commit()
 
 
 # ---------- academia ----------

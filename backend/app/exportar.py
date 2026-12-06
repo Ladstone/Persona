@@ -15,7 +15,7 @@ from sqlmodel import Session, SQLModel, select
 
 from app.api import _imagens_de, pasta_imagens
 from app.db import engine, init_db
-from app.models import Academia, Album, Compromisso, Filme, FotoDia, ItemChecklist, Livro, Marcacao, Materia, Meta, Nota, Sessao, Tarefa
+from app.models import Academia, Album, Compromisso, Filme, FotoDia, ItemChecklist, Livro, Marcacao, Materia, Meta, Nota, Riscos, Sessao, Tarefa
 
 # tabela no celular (frontend/src/app/local/banco.ts) → tabela daqui
 TABELAS: dict[str, type[SQLModel]] = {
@@ -31,6 +31,7 @@ TABELAS: dict[str, type[SQLModel]] = {
     "itens": ItemChecklist,
     "notas": Nota,
     "metas": Meta,
+    "riscos": Riscos,
 }
 
 

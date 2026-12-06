@@ -290,6 +290,25 @@ class MetaAtualizar(SQLModel):
     alvo: float | None = Field(default=None, gt=0)
 
 
+# ---------- canetinha: riscos por cima das abas ----------
+class Risco(SQLModel):
+    pts: list[tuple[float, float]] = Field(min_length=1, max_length=5000)
+    cor: Literal["tinta", "vermelho", "azul", "verde", "amarelo", "rosa"] = "tinta"
+    larg: float = Field(default=4, gt=0, le=200)
+    op: float = Field(default=1, gt=0, le=1)
+
+
+class RiscosEnviar(SQLModel):
+    largura: float = Field(gt=0)  # largura da página quando foi riscada; os pontos estão nessa escala
+    tracos: list[Risco]
+
+
+class Riscos(SQLModel, table=True):
+    aba: str = Field(primary_key=True)  # ex.: "largo-calendario-2026-12", "estreito-filmes", "menu"
+    largura: float
+    tracos: list[dict] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+
+
 # ---------- jogos (importados das APIs esportivas, atualizados 1x por dia) ----------
 class Jogo(SQLModel, table=True):
     id: str = Field(primary_key=True)  # "fonte:id"
@@ -324,3 +343,4 @@ class Estado(SQLModel):
     itens: list[ItemChecklistLer]
     notas: list[Nota]
     metas: list[Meta]
+    riscos: list[Riscos]
