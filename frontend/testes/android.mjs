@@ -151,10 +151,35 @@ await js(`new Promise((ok) => { const c = document.createElement('canvas'); c.wi
 conferir('foto do dia', await ate(`document.querySelector('.foto-dia img')?.naturalWidth === 1200`));
 tela('2-com-registros');
 
+// canetinha, com toques do próprio Android (em pixels do aparelho)
+const botao = (rotulo) => js(`document.querySelector('app-canetinha button[aria-label="${rotulo}"]').click()`);
+const [larguraTela, alturaTela] = shell('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number);
+const arrastar = async (x1, y1, x2, y2) => {
+  shell(`input swipe ${[x1 * larguraTela, y1 * alturaTela, x2 * larguraTela, y2 * alturaTela].map(Math.round).join(' ')} 500`);
+  await espera(700);
+};
+await js('scrollTo(0, 0)');
+await botao('Riscar esta aba');
+await espera(400);
+await arrastar(0.3, 0.4, 0.7, 0.4);
+const [riscado] = await ler('riscos');
+conferir('canetinha: o dedo risca e a página não rola', riscado?.tracos.length === 1 && riscado.tracos[0].pts.length > 5 && (await js('scrollY')) === 0, riscado ? `${riscado.aba}, ${riscado.tracos[0].pts.length} pontos` : 'nada');
+await botao('Selecionar e mover');
+await arrastar(0.25, 0.36, 0.75, 0.44);
+conferir('canetinha: o quadradinho seleciona', await js(`document.querySelectorAll('app-camada-riscos .halo').length === 1`));
+await arrastar(0.5, 0.4, 0.5, 0.5);
+const desceu = (await ler('riscos'))[0].tracos[0].pts[0][1] - riscado.tracos[0].pts[0][1];
+const esperado = (0.1 * alturaTela) / (await js('devicePixelRatio'));
+conferir('canetinha: arrastar move', Math.abs(desceu - esperado) < 25, `${Math.round(desceu)} de ${Math.round(esperado)} pontos`);
+tela('2b-canetinha');
+shell('input keyevent KEYCODE_BACK');
+await espera(800);
+conferir('Voltar guarda a canetinha', (await js(`!document.querySelector('app-canetinha .barra')`)) && naFrente().includes(APP));
+
 // fechar e abrir; atualizar o app por cima
 shell(`am force-stop ${APP}`);
 await abrir();
-conferir('continua tudo depois de fechar', (await ler('livros')).length === 1 && (await ate(`document.querySelector('.foto-dia img')?.naturalWidth === 1200`)));
+conferir('continua tudo depois de fechar', (await ler('livros')).length === 1 && (await ate(`document.querySelectorAll('app-camada-riscos path').length === 1`)) && (await ate(`document.querySelector('.foto-dia img')?.naturalWidth === 1200`)));
 adb('install', '-r', apk);
 await abrir();
 conferir('continua tudo depois de atualizar o app', (await ler('livros')).length === 1 && (await ler('imagens')).length === 1);
@@ -206,7 +231,7 @@ tela('5-conta-google');
 await clicar('Trazer de volta');
 await ate(`!document.querySelector('.lembrete')`, 10);
 await espera(1000);
-conferir('os dados voltam', (await ler('livros'))[0]?.titulo === 'O Hobbit' && (await ler('albuns')).length === 1);
+conferir('os dados voltam', (await ler('livros'))[0]?.titulo === 'O Hobbit' && (await ler('albuns')).length === 1 && (await ler('riscos')).length === 1);
 
 // esperados: endereço não encontrado (o modo avião do começo), fonte sem resposta, arquivo de cópia que ainda não existe (OS-PLUG-FILE-0008) e a desistência de compartilhar
 const estranhos = avisos.filter((a) => !/Jogos:|Sem capa|OS-PLUG-FILE-0008|Share canceled|UnknownHostException/.test(a));
