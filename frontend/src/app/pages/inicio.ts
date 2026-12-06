@@ -6,6 +6,7 @@ import { CheckItem } from '../components/check-item';
 import { Estrelas } from '../components/estrelas';
 import { Registro, RegistroForm, TipoRegistro } from '../components/registro-form';
 import { MenuAcoes } from '../components/menu-acoes';
+import { reduzirImagem } from '../imagem';
 import { FormsModule } from '@angular/forms';
 import { Frequencia, Jogo, TIMES, proximaOcorrencia } from '../persona.store';
 
@@ -34,6 +35,47 @@ export class Inicio {
     new Date(this.ano(), this.mes(), 1).toLocaleDateString('pt-BR', { month: 'long' }),
   );
   // o chip só marca que foi; se já foi, abre o treino do dia na aba Academia (título, descrição, foto)
+  // fotos do dia: um carrossel aqui; a foto à vista aparece no quadradinho do dia no calendário
+  protected readonly enviandoFoto = signal(false);
+  protected readonly avisoFoto = signal<string | null>(null);
+  protected readonly carrossel = computed(() => {
+    const data = this.selecionado();
+    const fotos = this.dia().fotos;
+    if (!fotos.length) return null;
+    const i = this.store.indiceFoto(data);
+    return { fotos, i, n: fotos.length, atual: fotos[i] };
+  });
+  protected virarFoto(passo: number) {
+    this.store.mostrarFoto(this.selecionado(), this.store.indiceFoto(this.selecionado()) + passo);
+  }
+  // arrastar o dedo para o lado também vira a foto
+  private toqueX: number | null = null;
+  protected inicioToque(e: PointerEvent) {
+    this.toqueX = (e.target as Element).closest('button') ? null : e.clientX;
+  }
+  protected fimToque(e: PointerEvent) {
+    if (this.toqueX === null) return;
+    const dx = e.clientX - this.toqueX;
+    this.toqueX = null;
+    if (Math.abs(dx) > 40 && (this.carrossel()?.n ?? 0) > 1) this.virarFoto(dx < 0 ? 1 : -1);
+  }
+  protected async escolherFotos(campo: HTMLInputElement) {
+    const arquivos = [...(campo.files ?? [])];
+    campo.value = '';
+    const data = this.selecionado();
+    this.avisoFoto.set(null);
+    this.enviandoFoto.set(true);
+    for (const arquivo of arquivos) {
+      try {
+        const { dados } = await reduzirImagem(arquivo);
+        const url = await this.store.enviarImagem(dados);
+        if (url) await this.store.adicionarFotoDoDia(data, url);
+      } catch {
+        this.avisoFoto.set(`Não foi possível abrir "${arquivo.name}". Escolha uma foto JPEG, PNG ou WebP.`);
+      }
+    }
+    this.enviandoFoto.set(false);
+  }
   protected academia() {
     if (this.dia().academia) this.abrirAcademia();
     else this.store.salvarTreino({ data: this.selecionado(), titulo: '', descricao: '', foto: '' });
@@ -68,7 +110,7 @@ export class Inicio {
   });
   protected readonly vazio = computed(() => {
     const d = this.dia();
-    return !d.academia && !d.livros.length && !d.filmes.length && !d.sessoes.length && !d.compromissos.length && !d.jogos.length;
+    return !d.academia && !d.fotos.length && !d.livros.length && !d.filmes.length && !d.sessoes.length && !d.compromissos.length && !d.jogos.length;
   });
   protected selecionar(data: string) {
     this.selecionado.set(data);

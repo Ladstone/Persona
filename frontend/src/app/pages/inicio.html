@@ -59,7 +59,40 @@
           + {{ categorias[t].nome }}
         </button>
       }
+      <button class="chip chip-foto" [disabled]="futuro() || enviandoFoto()" (click)="arquivoFoto.click()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+        {{ enviandoFoto() ? 'Enviando foto…' : '+ Foto' }}
+      </button>
+      <input #arquivoFoto type="file" accept="image/*" multiple hidden (change)="escolherFotos(arquivoFoto)" />
     </div>
+    @if (avisoFoto(); as a) {
+      <p class="aviso-foto" role="alert">{{ a }}</p>
+    }
+    @if (carrossel(); as c) {
+      <!-- carrossel: a foto à vista aqui é a que aparece no quadradinho do calendário -->
+      <figure class="foto-dia" role="group" aria-roledescription="carrossel" aria-label="Fotos do dia" (pointerdown)="inicioToque($event)" (pointerup)="fimToque($event)">
+        <img [src]="c.atual.foto" [alt]="'Foto ' + (c.i + 1) + ' de ' + c.n" draggable="false" />
+        @if (c.n > 1) {
+          <button type="button" class="seta-foto anterior" aria-label="Foto anterior" (click)="virarFoto(-1)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <button type="button" class="seta-foto proxima" aria-label="Próxima foto" (click)="virarFoto(1)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
+          <span class="contador" aria-live="polite">{{ c.i + 1 }}/{{ c.n }}</span>
+        }
+        <span class="menu-foto">
+          <app-menu-acoes oque="esta foto" [editavel]="false" (apagar)="store.apagarFotoDoDia(c.atual.id)" />
+        </span>
+      </figure>
+      @if (c.n > 1) {
+        <div class="bolinhas">
+          @for (f of c.fotos; track f.id; let k = $index) {
+            <button type="button" class="bolinha" [class.ativa]="k === c.i" [attr.aria-label]="'Ver foto ' + (k + 1)" [attr.aria-current]="k === c.i" (click)="store.mostrarFoto(selecionado(), k)"></button>
+          }
+        </div>
+      }
+    }
 
     @if (aberto(); as tipo) {
       @for (k of [tipo + selecionado()]; track k) {

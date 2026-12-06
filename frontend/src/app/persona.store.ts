@@ -35,6 +35,12 @@ export const TIMES: Record<'nets' | 'santa-cruz', { nome: string; logo: string }
 export const LISTA_CATEGORIAS = Object.keys(CATEGORIAS) as Categoria[];
 
 // livro lido: um registro com a data em que terminou, como os filmes
+export interface FotoDia {
+  id: number;
+  data: string;
+  foto: string; // /api/imagens/<nome>
+}
+
 export interface Treino {
   data: string;
   titulo: string;
@@ -143,6 +149,7 @@ export interface FilmeEncontrado {
 // formato que a API devolve em GET /api/estado
 interface Estado {
   academia: Treino[];
+  fotos: FotoDia[];
   livros: Livro[];
   filmes: Filme[];
   materias: string[];
@@ -168,8 +175,13 @@ export interface Traco {
 }
 export type Bloco =
   | { tipo: 'texto'; texto: string }
+  | { tipo: 'checklist'; itens: ItemNota[] }
   | { tipo: 'imagem'; imagem: string; proporcao: number; legenda: string; tracos: Traco[] }
   | { tipo: 'desenho'; tracos: Traco[]; altura?: number; malha?: Malha }; // altura da área (largura 800)
+export interface ItemNota {
+  texto: string;
+  feito: boolean;
+}
 export type Malha = 'pontos' | 'quadriculado' | 'linhas' | 'partitura' | 'chines' | 'branco';
 export interface Nota {
   id: number;
@@ -209,6 +221,25 @@ export class PersonaStore {
   // treinos da academia por data; "academia" é só o conjunto de dias em que foi
   readonly treinos = signal<ReadonlyMap<string, Treino>>(new Map());
   readonly academia = computed(() => new Set(this.treinos().keys()) as ReadonlySet<string>);
+  // fotos de cada dia (carrossel); a que está à vista no painel é a que aparece no quadradinho do calendário
+  readonly fotos = signal<FotoDia[]>([]);
+  readonly fotosDoDia = computed(() => {
+    const m = new Map<string, FotoDia[]>();
+    for (const f of this.fotos()) m.set(f.data, [...(m.get(f.data) ?? []), f]);
+    return m as ReadonlyMap<string, FotoDia[]>;
+  });
+  private readonly fotoVista = signal<ReadonlyMap<string, number>>(new Map()); // dia → posição no carrossel
+  indiceFoto(data: string) {
+    const n = this.fotosDoDia().get(data)?.length ?? 0;
+    return n ? Math.min(this.fotoVista().get(data) ?? 0, n - 1) : 0;
+  }
+  fotoDoDia(data: string) {
+    return this.fotosDoDia().get(data)?.[this.indiceFoto(data)];
+  }
+  mostrarFoto(data: string, i: number) {
+    const n = this.fotosDoDia().get(data)?.length ?? 0;
+    if (n) this.fotoVista.update((m) => new Map(m).set(data, ((i % n) + n) % n));
+  }
   readonly livros = signal<Livro[]>([]);
   readonly filmes = signal<Filme[]>([]);
   readonly materias = signal<string[]>([]);
@@ -229,6 +260,7 @@ export class PersonaStore {
     try {
       const e = await firstValueFrom(this.http.get<Estado>('/api/estado'));
       this.treinos.set(new Map(e.academia.map((t) => [t.data, t])));
+      this.fotos.set(e.fotos);
       this.livros.set(e.livros);
       this.filmes.set(e.filmes);
       this.materias.set(e.materias);
@@ -303,6 +335,19 @@ export class PersonaStore {
         novo.delete(data);
         return novo;
       });
+  }
+
+  // ---------- fotos do dia ----------
+  async adicionarFotoDoDia(data: string, foto: string) {
+    const nova = await this.chamar(this.post<FotoDia>('/api/fotos-do-dia', { data, foto }));
+    if (nova) {
+      this.fotos.update((l) => [...l, nova]);
+      this.mostrarFoto(data, (this.fotosDoDia().get(data)?.length ?? 1) - 1); // a foto nova fica à vista
+    }
+    return nova;
+  }
+  apagarFotoDoDia(id: number) {
+    return this.apagarDe(this.fotos, `/api/fotos-do-dia/${id}`, id);
   }
 
   // ---------- livros ----------
@@ -448,6 +493,7 @@ export class PersonaStore {
     return {
       academia: this.academia().has(data),
       treino: this.treinos().get(data),
+      fotos: this.fotosDoDia().get(data) ?? [],
       livros: this.livros().filter((l) => l.data === data),
       filmes: this.filmes().filter((f) => f.data === data),
       sessoes: this.sessoes().filter((s) => s.data === data),
@@ -503,7 +549,18 @@ export class PersonaStore {
   async salvarNota(n: { id?: number; titulo: string; tags: string[]; blocos: Bloco[] }) {
     // o texto dos blocos vai junto em "conteudo", para a busca e o resumo na lista
     const conteudo = n.blocos
-      .map((b) => (b.tipo === 'texto' ? b.texto : b.tipo === 'imagem' ? b.legenda : ''))
+      .map((b) =>
+        b.tipo === 'texto'
+          ? b.texto
+          : b.tipo === 'checklist'
+            ? b.itens
+                .filter((it) => it.texto.trim())
+                .map((it) => `${it.feito ? '☑' : '☐'} ${it.texto}`)
+                .join('\n')
+            : b.tipo === 'imagem'
+              ? b.legenda
+              : '',
+      )
       .filter((t) => t.trim())
       .join('\n');
     const corpo = { titulo: n.titulo, tags: n.tags, blocos: n.blocos, conteudo };

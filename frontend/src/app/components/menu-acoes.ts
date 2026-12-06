@@ -27,10 +27,12 @@ import { Component, ElementRef, inject, input, output, signal } from '@angular/c
       <div class="menu" role="menu">
         @if (!confirmando()) {
           @if (editavel()) {
-            <button type="button" role="menuitem" (click)="escolherEditar()">Editar</button>
+            <button type="button" role="menuitem" (click)="escolherEditar()">{{ rotuloEditar() }}</button>
           }
           @if (opcoes().length) {
-            <p class="titulo-opcoes">{{ tituloOpcoes() }}</p>
+            @if (tituloOpcoes()) {
+              <p class="titulo-opcoes">{{ tituloOpcoes() }}</p>
+            }
             @for (o of opcoes(); track o.id) {
               <button type="button" role="menuitemradio" class="opcao" [attr.aria-checked]="o.id === escolhida()" (click)="escolherOpcao(o.id)">
                 <span class="marca" aria-hidden="true">{{ o.id === escolhida() ? '✓' : '' }}</span>{{ o.nome }}
@@ -107,6 +109,7 @@ export class MenuAcoes {
 
   readonly oque = input('');
   readonly editavel = input(true);
+  readonly rotuloEditar = input('Editar');
   readonly editar = output<void>();
   readonly apagar = output<void>();
   readonly opcoes = input<{ id: string; nome: string }[]>([]);

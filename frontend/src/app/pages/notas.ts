@@ -19,6 +19,10 @@ type Filtro = 'todas' | 'fotos' | 'desenhos' | 'texto';
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3" /></svg>
           Nova nota desenhada
         </a>
+        <a class="btn" routerLink="/notas/nova" [queryParams]="{ checklist: 1 }">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M12 20h8M5 20h2" /></svg>
+          Nova checklist
+        </a>
         <a class="btn btn-primario" routerLink="/notas/nova">Nova nota</a>
       </div>
     </div>

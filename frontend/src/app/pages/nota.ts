@@ -1,6 +1,6 @@
-import { Component, DestroyRef, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, Injector, OnDestroy, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Bloco, Malha, PersonaStore, Traco, blocosDaNota } from '../persona.store';
+import { Bloco, ItemNota, Malha, PersonaStore, Traco, blocosDaNota } from '../persona.store';
 import { Desenho, MALHAS } from '../components/desenho';
 import { MenuAcoes } from '../components/menu-acoes';
 import { TelaDesenho } from '../components/tela-desenho';
@@ -35,6 +35,26 @@ type BlocoEd = Bloco & { chave: number };
             <div class="conteudo">
               @if (b.tipo === 'texto') {
                 <textarea class="texto" placeholder="Escreva aqui" aria-label="Texto" [value]="b.texto" (input)="mudarTexto(i, valor($event))"></textarea>
+              } @else if (b.tipo === 'checklist') {
+                <ul class="checklist">
+                  @for (it of b.itens; track $index; let k = $index) {
+                    <li [class.feito]="it.feito">
+                      <label class="alvo">
+                        <input type="checkbox" class="check" [checked]="it.feito" [attr.aria-label]="it.texto || 'Item sem texto'" (change)="marcarItem(i, k)" />
+                      </label>
+                      <input
+                        class="item"
+                        aria-label="Item da checklist"
+                        [attr.data-item]="b.chave + '-' + k"
+                        [value]="it.texto"
+                        (input)="mudarItem(i, k, valor($event))"
+                        (keydown.enter)="enterNoItem(i, k, $event)"
+                        (keydown.backspace)="backspaceNoItem(i, k, $event)"
+                      />
+                    </li>
+                  }
+                </ul>
+                <button type="button" class="mais-item" (click)="adicionarItem(i)">+ Item</button>
               } @else if (b.tipo === 'imagem') {
                 <figure class="imagem">
                   <div class="foto">
@@ -80,6 +100,7 @@ type BlocoEd = Bloco & { chave: number };
         <div class="adicionar">
           <span class="rotulo">Adicionar</span>
           <button type="button" class="btn" (click)="adicionar('texto')">Texto</button>
+          <button type="button" class="btn" (click)="adicionar('checklist')">Checklist</button>
           <button type="button" class="btn" (click)="arquivo.click()">Imagem</button>
           <button type="button" class="btn btn-primario" (click)="adicionar('desenho')">Desenho</button>
           <input #arquivo type="file" accept="image/*" multiple hidden (change)="adicionarImagens(arquivo)" />
@@ -112,6 +133,7 @@ export class NotaEditor implements OnDestroy {
   private readonly store = inject(PersonaStore);
   private readonly router = inject(Router);
   private readonly rota = inject(ActivatedRoute);
+  private readonly injector = inject(Injector);
 
   protected readonly id = signal<number | undefined>(undefined);
   protected readonly titulo = signal('');
@@ -149,7 +171,7 @@ export class NotaEditor implements OnDestroy {
   protected readonly telaAtual = computed(() => {
     const i = this.tela();
     const b = i === null ? undefined : this.blocos()[i];
-    if (i === null || !b || b.tipo === 'texto') return null;
+    if (i === null || !b || (b.tipo !== 'imagem' && b.tipo !== 'desenho')) return null;
     return b.tipo === 'imagem'
       ? { i, tracos: b.tracos, fundo: b.imagem, largura: 1000, altura: this.alturaFoto(b.proporcao), titulo: 'Na imagem', crescer: false, malha: 'branco' as Malha }
       : { i, tracos: b.tracos, fundo: '', largura: 800, altura: b.altura ?? 400, titulo: 'Desenho', crescer: true, malha: b.malha ?? 'pontos' };
@@ -161,8 +183,15 @@ export class NotaEditor implements OnDestroy {
       this.id.set(id);
       this.estado.set('salvo');
     } else {
-      const comDesenho = this.rota.snapshot.queryParamMap.has('desenho');
-      this.blocos.set([comDesenho ? { tipo: 'desenho', tracos: [], chave: this.chaves++ } : { tipo: 'texto', texto: '', chave: this.chaves++ }]);
+      const q = this.rota.snapshot.queryParamMap;
+      const chave = this.chaves++;
+      this.blocos.set([
+        q.has('desenho')
+          ? { tipo: 'desenho', tracos: [], chave }
+          : q.has('checklist')
+            ? { tipo: 'checklist', itens: [{ texto: '', feito: false }], chave }
+            : { tipo: 'texto', texto: '', chave },
+      ]);
     }
 
     // abre a nota quando os dados chegarem do servidor
@@ -200,7 +229,7 @@ export class NotaEditor implements OnDestroy {
     return Math.round(1000 * proporcao);
   }
   protected nomeBloco(b: Bloco) {
-    return b.tipo === 'texto' ? 'bloco de texto' : b.tipo === 'imagem' ? 'imagem' : 'desenho';
+    return b.tipo === 'texto' ? 'bloco de texto' : b.tipo === 'checklist' ? 'checklist' : b.tipo === 'imagem' ? 'imagem' : 'desenho';
   }
 
   // ---------- mudanças nos blocos ----------
@@ -215,7 +244,7 @@ export class NotaEditor implements OnDestroy {
     this.mudarBloco(i, (b) => (b.tipo === 'imagem' ? { ...b, legenda } : b));
   }
   protected mudarTracos(i: number, tracos: Traco[]) {
-    this.mudarBloco(i, (b) => (b.tipo === 'texto' ? b : { ...b, tracos }));
+    this.mudarBloco(i, (b) => (b.tipo === 'imagem' || b.tipo === 'desenho' ? { ...b, tracos } : b));
   }
   protected mudarMalha(i: number, malha: Malha) {
     this.mudarBloco(i, (b) => (b.tipo === 'desenho' ? { ...b, malha } : b));
@@ -225,7 +254,7 @@ export class NotaEditor implements OnDestroy {
     this.tela.set(null);
     this.mudarBloco(i, (b) => {
       if (b.tipo === 'imagem') return { ...b, tracos };
-      if (b.tipo === 'texto') return b;
+      if (b.tipo !== 'desenho') return b;
       const fundo = Math.max(0, ...tracos.flatMap((t) => t.pts.map(([, y]) => y + t.larg)));
       return { ...b, tracos, altura: Math.min(5000, Math.max(b.altura ?? 400, Math.ceil(fundo + 20))) };
     });
@@ -242,11 +271,61 @@ export class NotaEditor implements OnDestroy {
     this.blocos.update((l) => l.filter((_, k) => k !== i));
     this.mudou();
   }
-  protected adicionar(tipo: 'texto' | 'desenho') {
+  protected adicionar(tipo: 'texto' | 'checklist' | 'desenho') {
     const chave = this.chaves++;
-    this.blocos.update((l) => [...l, tipo === 'texto' ? { tipo, texto: '', chave } : { tipo, tracos: [], chave }]);
+    const novo: BlocoEd =
+      tipo === 'texto' ? { tipo, texto: '', chave } : tipo === 'checklist' ? { tipo, itens: [{ texto: '', feito: false }], chave } : { tipo, tracos: [], chave };
+    this.blocos.update((l) => [...l, novo]);
     if (tipo === 'desenho' && !this.largo()) this.tela.set(this.blocos().length - 1);
+    if (tipo === 'checklist') this.focarItem(this.blocos().length - 1, 0, 0);
     this.mudou();
+  }
+
+  // ---------- checklist: funciona como texto, uma linha por item ----------
+  private mudarItens(i: number, f: (itens: ItemNota[]) => ItemNota[]) {
+    this.mudarBloco(i, (b) => (b.tipo === 'checklist' ? { ...b, itens: f(b.itens) } : b));
+  }
+  protected mudarItem(i: number, k: number, texto: string) {
+    this.mudarItens(i, (l) => l.map((it, j) => (j === k ? { ...it, texto } : it)));
+  }
+  protected marcarItem(i: number, k: number) {
+    this.mudarItens(i, (l) => l.map((it, j) => (j === k ? { ...it, feito: !it.feito } : it)));
+  }
+  protected adicionarItem(i: number) {
+    const b = this.blocos()[i];
+    if (b.tipo !== 'checklist') return;
+    this.mudarItens(i, (l) => [...l, { texto: '', feito: false }]);
+    this.focarItem(i, b.itens.length, 0);
+  }
+  // Enter cria o item de baixo (se o cursor está no meio, o resto do texto vai junto)
+  protected enterNoItem(i: number, k: number, e: Event) {
+    e.preventDefault();
+    const campo = e.target as HTMLInputElement;
+    const pos = campo.selectionStart ?? campo.value.length;
+    const [antes, depois] = [campo.value.slice(0, pos), campo.value.slice(pos)];
+    this.mudarItens(i, (l) => [...l.slice(0, k), { ...l[k], texto: antes }, { texto: depois, feito: false }, ...l.slice(k + 1)]);
+    this.focarItem(i, k + 1, 0);
+  }
+  // Backspace no começo do item junta com o de cima
+  protected backspaceNoItem(i: number, k: number, e: Event) {
+    const campo = e.target as HTMLInputElement;
+    const b = this.blocos()[i];
+    if (k === 0 || campo.selectionStart !== 0 || campo.selectionEnd !== 0 || b.tipo !== 'checklist') return;
+    e.preventDefault();
+    const anterior = b.itens[k - 1].texto;
+    this.mudarItens(i, (l) => [...l.slice(0, k - 1), { ...l[k - 1], texto: anterior + l[k].texto }, ...l.slice(k + 1)]);
+    this.focarItem(i, k - 1, anterior.length);
+  }
+  private focarItem(i: number, k: number, pos: number) {
+    const chave = this.blocos()[i]?.chave;
+    afterNextRender(
+      () => {
+        const campo = document.querySelector<HTMLInputElement>(`[data-item="${chave}-${k}"]`);
+        campo?.focus();
+        campo?.setSelectionRange(pos, pos);
+      },
+      { injector: this.injector },
+    );
   }
   protected async adicionarImagens(campo: HTMLInputElement) {
     const arquivos = [...(campo.files ?? [])];
@@ -279,7 +358,15 @@ export class NotaEditor implements OnDestroy {
     if (this.estado() !== 'pendente' || this.apagada) return;
     const blocos: Bloco[] = this.blocos().map(({ chave: _, ...b }) => b as Bloco);
     const vazia =
-      !this.titulo().trim() && blocos.every((b) => (b.tipo === 'texto' ? !b.texto.trim() : b.tipo === 'desenho' ? !b.tracos.length : false));
+      !this.titulo().trim() && blocos.every((b) =>
+        b.tipo === 'texto'
+          ? !b.texto.trim()
+          : b.tipo === 'checklist'
+            ? !b.itens.some((it) => it.texto.trim())
+            : b.tipo === 'desenho'
+              ? !b.tracos.length
+              : false,
+      );
     if (vazia && !this.id()) return; // nota nova sem nada escrito ainda: não cria
     this.estado.set('salvando');
     const tags = this.tags()
