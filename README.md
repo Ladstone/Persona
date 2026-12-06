@@ -43,7 +43,10 @@ npx ng serve --configuration celular --port 4300
 - **Fotos:** guardadas uma vez só; uma foto apagada ainda fica 30 dias no aparelho.
 - **Cópia completa** (Mais > Backup): um `.zip` com `persona.json` e a pasta `fotos/`, que também abre em outro aparelho.
 
-Começa vazio: não usa os dados do backend. As buscas e os jogos ainda não funcionam nessa versão.
+- **Buscas e jogos:** o próprio app pede às fontes. No Android, pela parte nativa (Capacitor); no navegador, pelo repasse do `ng serve` (`/externo` no `proxy.conf.json`).
+  Uma vez por dia ele atualiza os jogos e procura as capas que faltaram.
+
+Começa vazio: não usa os dados do backend.
 Mudou uma rota em `backend/app/api.py`? Mude também em `local/servidor-local.ts`.
 
 ## Configuração (backend/.env)
