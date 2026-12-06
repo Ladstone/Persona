@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O mesmo, para o Android 11 e anteriores -->
+<full-backup-content>
+    <include domain="file" path="copias/" />
+</full-backup-content>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Só a pasta "copias" vai para a conta Google ou para outro celular: os dados comprimidos, sem as fotos (src/app/local/conta-google.ts) -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="copias/" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="copias/" />
+    </device-transfer>
+</data-extraction-rules>

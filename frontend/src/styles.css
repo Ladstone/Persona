@@ -1,3 +1,4 @@
+@import '@fontsource-variable/rubik/index.css';
 :root {
   /* neo-brutalista tricolor: vermelho, preto e branco */
   --papel: #fff4f2;
@@ -16,7 +17,7 @@
   --sombra: 4px 4px 0 var(--tinta);
   color-scheme: light;
 
-  --fonte: 'Rubik', system-ui, sans-serif;
+  --fonte: 'Rubik Variable', system-ui, sans-serif;
   --raio: 0;
   --nav-h: 64px;
 }

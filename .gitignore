@@ -11,6 +11,14 @@ frontend/node_modules/
 frontend/dist/
 frontend/.angular/
 
+# Android: chave de assinatura, cópias de dados e apps montados nunca vão para o GitHub
+*.p12
+*.jks
+*.keystore
+*.apk
+persona-*.zip
+capturas/
+
 # Misc
 .env
 .vscode/

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Persona</string>
+    <string name="title_activity_main">Persona</string>
+    <string name="package_name">app.persona.pessoal</string>
+    <string name="custom_url_scheme">app.persona.pessoal</string>
+</resources>
