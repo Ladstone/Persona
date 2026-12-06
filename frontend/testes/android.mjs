@@ -50,11 +50,11 @@ async function ligar() {
       if (!pagina) continue;
       ws = new WebSocket(pagina.webSocketDebuggerUrl);
       await new Promise((ok, falhou) => { ws.onopen = ok; ws.onerror = falhou; });
-      ws.onmessage = ({ data }) => {
+      ws.onmessage = async ({ data }) => {
         const m = JSON.parse(data);
         if (m.id) { pendentes.get(m.id)?.(m); pendentes.delete(m.id); }
         if (m.method === 'Runtime.exceptionThrown') avisos.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
-        if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(m.params.type)) avisos.push(m.params.args.map(texto).join(' '));
+        if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(m.params.type)) avisos.push((await Promise.all(m.params.args.map(texto))).join(' '));
       };
       await cdp('Runtime.enable');
       await ate('document.querySelector("main") && !document.querySelector(".carregando")', 30);
@@ -64,7 +64,11 @@ async function ligar() {
   throw new Error('O app não abriu');
 }
 // objetos aparecem com o conteúdo, não como "Object"
-const texto = (a) => a.value ?? (a.subtype === 'error' || !a.preview ? a.description : JSON.stringify(Object.fromEntries(a.preview.properties.map((p) => [p.name, p.value]))));
+async function texto(a) {
+  if (a.subtype === 'error' || !a.objectId) return a.value ?? a.description;
+  const { result } = await cdp('Runtime.getProperties', { objectId: a.objectId, ownProperties: true });
+  return JSON.stringify(Object.fromEntries((result?.result ?? []).map((p) => [p.name, p.value?.value])));
+}
 const cdp = (method, params = {}) => new Promise((ok) => { pendentes.set(++n, ok); ws.send(JSON.stringify({ id: n, method, params })); });
 async function js(expressao) {
   const { result } = await cdp('Runtime.evaluate', { expression: expressao, awaitPromise: true, returnByValue: true });
@@ -85,17 +89,22 @@ const naFrente = () => shell('dumpsys activity activities | grep -m1 -E "topResu
 tentar(() => adb('uninstall', APP));
 adb('install', apk);
 shell('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard');
+shell('cmd connectivity airplane-mode enable');
+await espera(3000);
 await abrir();
-conferir('abre', true, `Android ${shell('getprop ro.build.version.release')}, navegador ${(await js('navigator.userAgent')).match(/Chrome\/(\d+)/)?.[1]}`);
+conferir('abre sem internet', true, `Android ${shell('getprop ro.build.version.release')}, navegador ${(await js('navigator.userAgent')).match(/Chrome\/(\d+)/)?.[1]}`);
 conferir('reconhece que está no Android', await js('Capacitor.isNativePlatform()'));
 await espera(1500);
 conferir('fonte Rubik sem internet', await js(`document.fonts.ready.then(() => [...document.fonts].some((f) => f.family.includes('Rubik') && f.status === 'loaded'))`));
 conferir('nada passa da largura da tela', await js('document.documentElement.scrollWidth <= innerWidth'), await js('`${innerWidth}x${innerHeight}`'));
 tela('1-inicio');
 
-// internet pela parte nativa
-const temJogos = await ate(`document.querySelector('app-calendario button[aria-label*="Jogos"]')`, 90);
-conferir('jogos dos Nets', temJogos, `${(await ler('jogos')).length} jogos guardados`);
+// aberto em modo avião, a internet volta depois: os jogos têm de chegar sozinhos, sem abrir o app de novo
+await espera(5000);
+conferir('sem internet não há jogos', (await ler('jogos')).length === 0, `o navegador acha que está ${(await js('navigator.onLine')) ? 'com' : 'sem'} internet`);
+shell('cmd connectivity airplane-mode disable');
+const temJogos = await ate(`document.querySelector('app-calendario button[aria-label*="Jogos"]')`, 150);
+conferir('jogos chegam quando a internet volta', temJogos, `${(await ler('jogos')).length} jogos guardados`);
 if (!temJogos) {
   // por que não vieram: o que o app anotou e o que cada fonte responde agora, pelo mesmo caminho
   const fontes = {
@@ -199,6 +208,7 @@ await ate(`!document.querySelector('.lembrete')`, 10);
 await espera(1000);
 conferir('os dados voltam', (await ler('livros'))[0]?.titulo === 'O Hobbit' && (await ler('albuns')).length === 1);
 
-const estranhos = avisos.filter((a) => !/Jogos:|Sem capa/.test(a));
+// esperados: fonte sem resposta, arquivo de cópia que ainda não existe (OS-PLUG-FILE-0008) e a desistência de compartilhar
+const estranhos = avisos.filter((a) => !/Jogos:|Sem capa|OS-PLUG-FILE-0008|Share canceled/.test(a));
 conferir('sem erros na página', !estranhos.length, estranhos.slice(0, 5).join(' | ').slice(0, 800));
 encerrar();
