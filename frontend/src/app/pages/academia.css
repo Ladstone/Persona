@@ -1,6 +1,9 @@
 :host {
   display: block;
 }
+h1 {
+  margin-bottom: 1rem;
+}
 .resumo {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -64,8 +67,29 @@
   flex: 3 1 24rem;
   min-width: 0;
 }
-.calendario h2 {
-  margin-bottom: 0.75rem;
+.cab-mes {
+  align-items: center;
+}
+.nav-mes {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.nav-mes .seta {
+  width: 44px;
+  height: 44px;
+}
+.btn-hoje {
+  min-height: 44px;
+}
+.btn-hoje.oculto {
+  visibility: hidden; /* guarda o lugar: as setas não andam ao trocar de mês */
+}
+@media (max-width: 560px) {
+  .nav-mes {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
 }
 .mes {
   display: grid;

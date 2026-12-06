@@ -25,7 +25,7 @@ const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho'
         <span>melhor sequência</span>
       </div>
       <div class="numero">
-        <span class="valor">{{ doMes().feitos }}<small>/{{ doMes().ate }}</small></span>
+        <span class="valor">{{ noMesAtual() }}<small>/{{ hojeDia }}</small></span>
         <span>dias neste mês</span>
       </div>
       <div class="numero">
@@ -36,12 +36,19 @@ const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho'
 
     <div class="dias">
       <section class="folha calendario" [attr.aria-label]="nomeMes()">
-        <h2>{{ nomeMes() }}</h2>
+        <div class="cab cab-mes">
+          <h2 aria-live="polite">{{ nomeMes() }}</h2>
+          <div class="nav-mes">
+            <button type="button" class="seta" aria-label="Mês anterior" (click)="mudarMes(-1)">‹</button>
+            <button type="button" class="btn btn-hoje" [class.oculto]="noMesDeHoje()" (click)="verMesDe(store.hoje)">Hoje</button>
+            <button type="button" class="seta" aria-label="Próximo mês" [disabled]="noMesDeHoje()" (click)="mudarMes(1)">›</button>
+          </div>
+        </div>
         <div class="mes">
           @for (s of semana; track $index) {
             <span class="dsem" aria-hidden="true">{{ s }}</span>
           }
-          @for (c of doMes().celulas; track $index) {
+          @for (c of celulas(); track $index) {
             @if (!c) {
               <span></span>
             } @else {
@@ -207,7 +214,20 @@ export class Academia {
   protected readonly anoAtual = Number(this.store.hoje.slice(0, 4));
   private readonly mesAtual = Number(this.store.hoje.slice(5, 7)) - 1;
 
-  protected readonly ano = signal(this.anoAtual);
+  protected readonly hojeDia = Number(this.store.hoje.slice(8, 10));
+
+  // mês mostrado no calendário (AAAA-MM); não passa do mês atual
+  private readonly mesVisto = signal(this.store.hoje.slice(0, 7));
+  protected readonly noMesDeHoje = computed(() => this.mesVisto() >= this.store.hoje.slice(0, 7));
+  protected verMesDe(data: string) {
+    this.mesVisto.set(data.slice(0, 7));
+  }
+  protected mudarMes(passo: number) {
+    const [a, m] = this.mesVisto().split('-').map(Number);
+    this.verMesDe(iso(new Date(a, m - 1 + passo, 1)));
+  }
+
+  protected readonly ano = signal(this.anoAtual); // ano do gráfico
   protected readonly foco = signal<number | null>(null);
 
   // tela larga: o painel do dia fica ao lado do calendário; no celular ele sobe de baixo ao tocar num dia
@@ -226,7 +246,7 @@ export class Academia {
     const chave = this.selecionado();
     if (!chave) return null;
     const [a, m, d] = chave.split('-').map(Number);
-    const nome = `${SEMANA_LONGA[new Date(a, m - 1, d).getDay()]}, ${d} de ${MESES_LONGOS[m - 1]}`;
+    const nome = `${SEMANA_LONGA[new Date(a, m - 1, d).getDay()]}, ${d} de ${MESES_LONGOS[m - 1]}` + (a === this.anoAtual ? '' : ` de ${a}`);
     return { chave, nome, treino: this.store.treinos().get(chave) };
   });
 
@@ -235,8 +255,10 @@ export class Academia {
     this.largo.set(consulta.matches);
     // vindo do calendário (?dia=AAAA-MM-DD) abre aquele dia; senão, em tela larga, abre hoje
     const pedido = inject(ActivatedRoute).snapshot.queryParamMap.get('dia');
-    if (pedido && /^\d{4}-\d{2}-\d{2}$/.test(pedido) && pedido <= this.store.hoje) this.selecionado.set(pedido);
-    else if (consulta.matches) this.selecionado.set(this.store.hoje);
+    if (pedido && /^\d{4}-\d{2}-\d{2}$/.test(pedido) && pedido <= this.store.hoje) {
+      this.selecionado.set(pedido);
+      this.verMesDe(pedido);
+    } else if (consulta.matches) this.selecionado.set(this.store.hoje);
     const aoMudar = (e: MediaQueryListEvent) => this.largo.set(e.matches);
     consulta.addEventListener('change', aoMudar);
     inject(DestroyRef).onDestroy(() => consulta.removeEventListener('change', aoMudar));
@@ -325,23 +347,23 @@ export class Academia {
   protected readonly noAnoAtual = computed(() => this.datas().filter((d) => d.startsWith(String(this.anoAtual))).length);
 
   protected readonly nomeMes = computed(() => {
-    const n = MESES_LONGOS[this.mesAtual];
-    return n.charAt(0).toUpperCase() + n.slice(1) + ' de ' + this.anoAtual;
+    const [a, m] = this.mesVisto().split('-').map(Number);
+    const n = MESES_LONGOS[m - 1];
+    return n.charAt(0).toUpperCase() + n.slice(1) + ' de ' + a;
   });
 
-  protected readonly doMes = computed(() => {
-    const primeiro = new Date(this.anoAtual, this.mesAtual, 1);
-    const total = new Date(this.anoAtual, this.mesAtual + 1, 0).getDate();
-    const hojeDia = Number(this.store.hoje.slice(8, 10));
+  protected readonly noMesAtual = computed(() => this.datas().filter((d) => d.startsWith(this.store.hoje.slice(0, 7))).length);
+
+  protected readonly celulas = computed(() => {
+    const [a, m] = this.mesVisto().split('-').map(Number);
+    const primeiro = new Date(a, m - 1, 1);
+    const total = new Date(a, m, 0).getDate();
     const celulas: ({ d: number; chave: string; treino: Treino | undefined; futuro: boolean } | null)[] = Array.from({ length: primeiro.getDay() }, () => null);
-    let feitos = 0;
     for (let d = 1; d <= total; d++) {
-      const chave = iso(new Date(this.anoAtual, this.mesAtual, d));
-      const treino = this.store.treinos().get(chave);
-      if (treino) feitos++;
-      celulas.push({ d, chave, treino, futuro: d > hojeDia });
+      const chave = iso(new Date(a, m - 1, d));
+      celulas.push({ d, chave, treino: this.store.treinos().get(chave), futuro: chave > this.store.hoje });
     }
-    return { celulas, feitos, ate: hojeDia };
+    return celulas;
   });
 
   protected readonly porMes = computed(() => {
