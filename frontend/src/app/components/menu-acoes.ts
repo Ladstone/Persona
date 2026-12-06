@@ -2,6 +2,7 @@ import { Component, ElementRef, inject, input, output, signal } from '@angular/c
 
 // Botão de três pontinhos (⋮) que abre "Editar" e "Apagar".
 // Apagar pede confirmação dentro do próprio menu.
+// Opcional: uma lista de escolhas antes do Apagar (ex.: a malha de um desenho), com ✓ na escolhida.
 @Component({
   selector: 'app-menu-acoes',
   host: {
@@ -27,6 +28,14 @@ import { Component, ElementRef, inject, input, output, signal } from '@angular/c
         @if (!confirmando()) {
           @if (editavel()) {
             <button type="button" role="menuitem" (click)="escolherEditar()">Editar</button>
+          }
+          @if (opcoes().length) {
+            <p class="titulo-opcoes">{{ tituloOpcoes() }}</p>
+            @for (o of opcoes(); track o.id) {
+              <button type="button" role="menuitemradio" class="opcao" [attr.aria-checked]="o.id === escolhida()" (click)="escolherOpcao(o.id)">
+                <span class="marca" aria-hidden="true">{{ o.id === escolhida() ? '✓' : '' }}</span>{{ o.nome }}
+              </button>
+            }
           }
           <button type="button" role="menuitem" class="perigo" (click)="confirmando.set(true)">Apagar</button>
         } @else {
@@ -80,6 +89,11 @@ import { Component, ElementRef, inject, input, output, signal } from '@angular/c
     .menu > button + button { border-top: 2px solid var(--tinta); }
     .menu button:hover { background: var(--marca); color: var(--sobre-cor); }
     .perigo { color: var(--tinta-clara); }
+    .titulo-opcoes { padding: 0.55rem 0.9rem 0.35rem; font-size: 0.85rem; font-weight: 800; color: var(--grafite); border-bottom: 2px solid var(--tinta); }
+    .menu > .opcao { display: flex; align-items: center; gap: 0.4rem; white-space: nowrap; font-weight: 600; }
+    .menu > .opcao[aria-checked='true'] { font-weight: 800; }
+    .marca { width: 1.1em; flex: none; }
+    .titulo-opcoes ~ .perigo { border-top-width: 3px; }
     .pergunta { padding: 0.6rem 0.9rem 0.3rem; font-weight: 700; font-size: 0.9rem; }
     .sim-nao { display: flex; border-top: 2px solid var(--tinta); }
     .sim-nao button { flex: 1; text-align: center; }
@@ -95,6 +109,10 @@ export class MenuAcoes {
   readonly editavel = input(true);
   readonly editar = output<void>();
   readonly apagar = output<void>();
+  readonly opcoes = input<{ id: string; nome: string }[]>([]);
+  readonly tituloOpcoes = input('');
+  readonly escolhida = input('');
+  readonly escolher = output<string>();
 
   protected readonly aberto = signal(false);
   protected readonly confirmando = signal(false);
@@ -106,6 +124,10 @@ export class MenuAcoes {
   protected escolherEditar() {
     this.fechar();
     this.editar.emit();
+  }
+  protected escolherOpcao(id: string) {
+    this.fechar();
+    this.escolher.emit(id);
   }
   protected confirmarApagar() {
     this.fechar();

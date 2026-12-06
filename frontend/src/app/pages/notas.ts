@@ -1,84 +1,121 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Nota, PersonaStore } from '../persona.store';
+import { Router, RouterLink } from '@angular/router';
+import { Bloco, Nota, PersonaStore, blocosDaNota } from '../persona.store';
+import { Desenho } from '../components/desenho';
 import { MenuAcoes } from '../components/menu-acoes';
 
+type Filtro = 'todas' | 'fotos' | 'desenhos' | 'texto';
+
+// Mural de notas: a primeira foto ou desenho de cada nota aparece no cartão.
 @Component({
   selector: 'app-notas',
-  imports: [FormsModule, MenuAcoes],
+  imports: [RouterLink, Desenho, MenuAcoes],
   styleUrl: './notas.css',
   template: `
     <div class="cab">
       <h1>Notas</h1>
-      @if (!form()) {
-        <button class="btn btn-primario" (click)="abrir()">Nova nota</button>
-      }
+      <div class="novas">
+        <a class="btn" routerLink="/notas/nova" [queryParams]="{ desenho: 1 }">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3" /></svg>
+          Nova nota desenhada
+        </a>
+        <a class="btn btn-primario" routerLink="/notas/nova">Nova nota</a>
+      </div>
     </div>
 
-    @if (form(); as f) {
-      <form class="folha form" (ngSubmit)="salvar()">
-        <input [(ngModel)]="f.titulo" name="titulo" class="campo" placeholder="Título" aria-label="Título" />
-        <textarea [(ngModel)]="f.conteudo" name="conteudo" class="campo" rows="5" placeholder="Escreva aqui" aria-label="Conteúdo"></textarea>
-        <input [(ngModel)]="f.tags" name="tags" class="campo" placeholder="Tags, separadas por vírgula" aria-label="Tags" />
-        <div class="acoes-form">
-          <button type="button" class="btn" (click)="form.set(null)">Cancelar</button>
-          <button type="submit" class="btn btn-primario">{{ f.id ? 'Salvar alterações' : 'Salvar nota' }}</button>
-        </div>
-      </form>
+    <div class="filtros">
+      <input #b class="campo busca" placeholder="Buscar nas notas" aria-label="Buscar nas notas" (input)="busca.set(b.value)" />
+      <div class="tipos" role="group" aria-label="Mostrar">
+        @for (f of filtros; track f.id) {
+          <button type="button" [class.ativo]="filtro() === f.id" [attr.aria-pressed]="filtro() === f.id" (click)="filtro.set(f.id)">{{ f.nome }}</button>
+        }
+      </div>
+    </div>
+    @if (tags().length) {
+      <div class="tags">
+        @for (t of tags(); track t) {
+          <button class="tag" [class.ativa]="tagAtiva() === t" [attr.aria-pressed]="tagAtiva() === t" (click)="tagAtiva.set(tagAtiva() === t ? null : t)">
+            {{ t }}
+          </button>
+        }
+      </div>
     }
 
-    <input #b class="campo" placeholder="Buscar nas notas" aria-label="Buscar nas notas" (input)="busca.set(b.value)" />
-    <div class="tags">
-      @for (t of tags(); track t) {
-        <button class="tag" [class.ativa]="tagAtiva() === t" [attr.aria-pressed]="tagAtiva() === t" (click)="tagAtiva.set(tagAtiva() === t ? null : t)">
-          {{ t }}
-        </button>
-      }
-    </div>
-
-    @for (n of filtradas(); track n.id) {
-      <article class="folha nota">
-        <h2>{{ n.titulo }}</h2>
-        <p class="texto">{{ n.conteudo }}</p>
-        <div class="rodape">
-          <span class="tags-nota">
-            @for (t of n.tags; track t) {
-              <span class="etiqueta">{{ t }}</span>
+    <div class="mural">
+      @for (n of filtradas(); track n.nota.id) {
+        <article class="cartao">
+          <a class="abrir" [routerLink]="['/notas', n.nota.id]">
+            @if (n.capa; as c) {
+              @if (c.tipo === 'imagem') {
+                <app-desenho class="capa" [tracos]="c.tracos" [fundo]="c.imagem" [largura]="1000" [altura]="alturaFoto(c.proporcao)" [rotulo]="c.legenda || 'Imagem da nota'" />
+              } @else if (c.tipo === 'desenho') {
+                <app-desenho class="capa" [tracos]="c.tracos" [altura]="c.altura ?? 400" [malha]="c.malha ?? 'pontos'" rotulo="Desenho da nota" />
+              }
             }
-          </span>
-          <span class="acoes">
-            <app-menu-acoes [oque]="n.titulo" (editar)="abrir(n)" (apagar)="store.apagarNota(n.id)" />
-          </span>
-        </div>
-      </article>
-    } @empty {
-      <p class="muted">Nenhuma nota encontrada.</p>
-    }
+            <span class="corpo">
+              <strong class="titulo">{{ n.nota.titulo }}</strong>
+              @if (n.nota.conteudo) {
+                <span class="resumo">{{ n.nota.conteudo }}</span>
+              }
+            </span>
+          </a>
+          <div class="rodape">
+            <span class="tags-nota">
+              @for (t of n.nota.tags; track t) {
+                <span class="etiqueta">{{ t }}</span>
+              }
+            </span>
+            <span class="data muted">{{ n.data }}</span>
+            <app-menu-acoes [oque]="n.nota.titulo" (editar)="abrir(n.nota)" (apagar)="store.apagarNota(n.nota.id)" />
+          </div>
+        </article>
+      } @empty {
+        <p class="muted">Nenhuma nota encontrada.</p>
+      }
+    </div>
   `,
 })
 export class Notas {
   protected readonly store = inject(PersonaStore);
+  private readonly router = inject(Router);
+  protected readonly filtros: { id: Filtro; nome: string }[] = [
+    { id: 'todas', nome: 'Todas' },
+    { id: 'fotos', nome: 'Com foto' },
+    { id: 'desenhos', nome: 'Com desenho' },
+    { id: 'texto', nome: 'Só texto' },
+  ];
+  protected readonly filtro = signal<Filtro>('todas');
   protected readonly tagAtiva = signal<string | null>(null);
   protected readonly busca = signal('');
-  protected readonly form = signal<{ id?: number; titulo: string; conteudo: string; tags: string } | null>(null);
   protected readonly tags = computed(() => [...new Set(this.store.notas().flatMap((n) => n.tags))].sort());
-  protected readonly filtradas = computed(() =>
-    [...this.store.notas()]
-      .sort((a, b) => b.data.localeCompare(a.data))
+
+  protected readonly filtradas = computed(() => {
+    const q = this.busca().toLowerCase();
+    return [...this.store.notas()]
+      .sort((a, b) => b.data.localeCompare(a.data) || b.id - a.id)
+      .map((nota) => {
+        const blocos = blocosDaNota(nota);
+        const temFoto = blocos.some((b) => b.tipo === 'imagem');
+        const temDesenho = blocos.some((b) => b.tipo === 'desenho' && b.tracos.length);
+        const capa = blocos.find((b) => b.tipo === 'imagem' || (b.tipo === 'desenho' && b.tracos.length)) as Bloco | undefined;
+        const [, m, d] = nota.data.split('-');
+        return { nota, capa, temFoto, temDesenho, data: `${d}/${m}` };
+      })
       .filter(
         (n) =>
-          (!this.tagAtiva() || n.tags.includes(this.tagAtiva()!)) &&
-          (n.titulo + n.conteudo).toLowerCase().includes(this.busca().toLowerCase()),
-      ),
-  );
-  protected abrir(n?: Nota) {
-    this.form.set(n ? { id: n.id, titulo: n.titulo, conteudo: n.conteudo, tags: n.tags.join(', ') } : { titulo: '', conteudo: '', tags: '' });
+          (!this.tagAtiva() || n.nota.tags.includes(this.tagAtiva()!)) &&
+          (n.nota.titulo + ' ' + n.nota.conteudo).toLowerCase().includes(q) &&
+          (this.filtro() === 'todas' ||
+            (this.filtro() === 'fotos' && n.temFoto) ||
+            (this.filtro() === 'desenhos' && n.temDesenho) ||
+            (this.filtro() === 'texto' && !n.temFoto && !n.temDesenho)),
+      );
+  });
+
+  protected alturaFoto(proporcao: number) {
+    return Math.round(1000 * proporcao);
   }
-  protected async salvar() {
-    const f = this.form();
-    if (!f || !f.titulo.trim()) return;
-    const tags = f.tags.split(',').map((t) => t.trim().replace(/^#/, '').toLowerCase()).filter(Boolean);
-    await this.store.salvarNota({ id: f.id, titulo: f.titulo.trim(), conteudo: f.conteudo, tags });
-    this.form.set(null);
+  protected abrir(n: Nota) {
+    this.router.navigate(['/notas', n.id]);
   }
 }

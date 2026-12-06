@@ -1,0 +1,183 @@
+:host {
+  display: block;
+  max-width: 54rem;
+}
+.barra {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.voltar {
+  font-weight: 700;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.estado {
+  margin-left: auto;
+  font-size: 0.9rem;
+}
+
+.nota {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.titulo {
+  border: 0;
+  border-bottom: 3px solid var(--tinta);
+  padding: 0.2rem 0 0.5rem;
+  background: none;
+  font-size: 1.9rem;
+  font-weight: 900;
+  width: 100%;
+}
+.tags-campo {
+  border: 0;
+  padding: 0.2rem 0;
+  background: none;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--grafite);
+  width: 100%;
+}
+.titulo:focus,
+.tags-campo:focus,
+.texto:focus,
+.legenda:focus {
+  outline: 3px solid var(--vermelho);
+  outline-offset: 2px;
+}
+
+.bloco {
+  display: flex;
+  gap: 0.4rem;
+  align-items: flex-start;
+}
+.conteudo {
+  flex: 1;
+  min-width: 0;
+}
+.ctrl {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+}
+.mini {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid transparent;
+  background: none;
+  color: var(--tinta);
+}
+.mini:hover:not(:disabled) {
+  border-color: var(--tinta);
+  background: var(--superficie);
+}
+.mini:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.texto {
+  display: block;
+  width: 100%;
+  min-height: 3lh;
+  field-sizing: content;
+  resize: vertical;
+  border: 2px dashed transparent;
+  padding: 0.3rem 0.4rem;
+  background: none;
+  font-size: 1.05rem;
+  line-height: 1.55;
+}
+.texto:hover {
+  border-color: var(--pauta);
+}
+
+.imagem {
+  margin: 0;
+  border: 3px solid var(--tinta);
+}
+.foto {
+  position: relative;
+}
+.desenhar-em-cima {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+}
+.imagem figcaption {
+  border-top: 3px solid var(--tinta);
+}
+.legenda {
+  width: 100%;
+  border: 0;
+  padding: 0.6rem 0.75rem;
+  background: var(--superficie);
+  font-size: 0.9rem;
+}
+
+.moldura {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 3px solid var(--tinta);
+  background: var(--superficie);
+  text-align: left;
+}
+.previa {
+  position: relative;
+}
+.dica {
+  position: absolute;
+  left: 0.5rem;
+  bottom: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  background: var(--tinta);
+  color: var(--inverso);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.adicionar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.9rem;
+  border-top: 2px dashed var(--pauta);
+}
+.adicionar .rotulo {
+  font-weight: 700;
+  margin-right: 0.25rem;
+}
+.adicionar .btn {
+  min-height: 44px;
+}
+.aviso {
+  font-size: 0.9rem;
+}
+.erro {
+  color: var(--tinta-clara);
+  font-weight: 700;
+}

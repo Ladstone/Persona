@@ -151,12 +151,32 @@ function comHorarioLocal(j: Omit<Jogo, 'data' | 'hora'>): Jogo {
   const d = new Date(j.inicio.endsWith('Z') || j.inicio.includes('+') ? j.inicio : j.inicio + 'Z');
   return { ...j, data: iso(d), hora: d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) };
 }
+// desenho: cada traço guarda os pontos na escala da área de desenho e o nome da tinta
+export type Tinta = 'tinta' | 'vermelho' | 'rosa' | 'branco';
+export interface Traco {
+  pts: [number, number][];
+  cor: Tinta;
+  larg: number;
+  op: number;
+}
+export type Bloco =
+  | { tipo: 'texto'; texto: string }
+  | { tipo: 'imagem'; imagem: string; proporcao: number; legenda: string; tracos: Traco[] }
+  | { tipo: 'desenho'; tracos: Traco[]; altura?: number; malha?: Malha }; // altura da área (largura 800)
+export type Malha = 'pontos' | 'quadriculado' | 'linhas' | 'partitura' | 'chines' | 'branco';
 export interface Nota {
   id: number;
   titulo: string;
   conteudo: string;
   tags: string[];
   data: string;
+  blocos: Bloco[];
+}
+
+// notas antigas (ou do seed) só têm texto: vira um bloco de texto
+export function blocosDaNota(n: Pick<Nota, 'conteudo' | 'blocos'>): Bloco[] {
+  if (n.blocos?.length) return n.blocos;
+  return n.conteudo ? [{ tipo: 'texto', texto: n.conteudo }] : [];
 }
 export interface Meta {
   id: number;
@@ -462,14 +482,26 @@ export class PersonaStore {
   });
 
   // ---------- notas ----------
-  async salvarNota(n: { id?: number; titulo: string; conteudo: string; tags: string[] }) {
+  async salvarNota(n: { id?: number; titulo: string; tags: string[]; blocos: Bloco[] }) {
+    // o texto dos blocos vai junto em "conteudo", para a busca e o resumo na lista
+    const conteudo = n.blocos
+      .map((b) => (b.tipo === 'texto' ? b.texto : b.tipo === 'imagem' ? b.legenda : ''))
+      .filter((t) => t.trim())
+      .join('\n');
+    const corpo = { titulo: n.titulo, tags: n.tags, blocos: n.blocos, conteudo };
     if (n.id) {
-      const nota = await this.chamar(this.patch<Nota>(`/api/notas/${n.id}`, { titulo: n.titulo, conteudo: n.conteudo, tags: n.tags }));
+      const nota = await this.chamar(this.patch<Nota>(`/api/notas/${n.id}`, corpo));
       if (nota) this.trocar(this.notas, nota);
-    } else {
-      const nota = await this.chamar(this.post<Nota>('/api/notas', { ...n, data: this.hoje }));
-      if (nota) this.notas.update((l) => [nota, ...l]);
+      return nota;
     }
+    const nota = await this.chamar(this.post<Nota>('/api/notas', { ...corpo, data: this.hoje }));
+    if (nota) this.notas.update((l) => [nota, ...l]);
+    return nota;
+  }
+  // a imagem vai como data URL (já reduzida no navegador) e volta como endereço /api/imagens/...
+  async enviarImagem(dados: string) {
+    const r = await this.chamar(this.post<{ url: string }>('/api/imagens', { dados }));
+    return r?.url;
   }
   apagarNota(id: number) {
     return this.apagarDe(this.notas, `/api/notas/${id}`, id);
