@@ -35,6 +35,13 @@ export const TIMES: Record<'nets' | 'santa-cruz', { nome: string; logo: string }
 export const LISTA_CATEGORIAS = Object.keys(CATEGORIAS) as Categoria[];
 
 // livro lido: um registro com a data em que terminou, como os filmes
+export interface Treino {
+  data: string;
+  titulo: string;
+  descricao: string;
+  foto: string; // /api/imagens/<nome>
+}
+
 export interface Livro {
   id: number;
   data: string;
@@ -135,7 +142,7 @@ export interface FilmeEncontrado {
 
 // formato que a API devolve em GET /api/estado
 interface Estado {
-  academia: string[];
+  academia: Treino[];
   livros: Livro[];
   filmes: Filme[];
   materias: string[];
@@ -199,7 +206,9 @@ export class PersonaStore {
   readonly carregando = signal(true);
   readonly erro = signal<string | null>(null);
 
-  readonly academia = signal<ReadonlySet<string>>(new Set());
+  // treinos da academia por data; "academia" é só o conjunto de dias em que foi
+  readonly treinos = signal<ReadonlyMap<string, Treino>>(new Map());
+  readonly academia = computed(() => new Set(this.treinos().keys()) as ReadonlySet<string>);
   readonly livros = signal<Livro[]>([]);
   readonly filmes = signal<Filme[]>([]);
   readonly materias = signal<string[]>([]);
@@ -219,7 +228,7 @@ export class PersonaStore {
     this.carregando.set(true);
     try {
       const e = await firstValueFrom(this.http.get<Estado>('/api/estado'));
-      this.academia.set(new Set(e.academia));
+      this.treinos.set(new Map(e.academia.map((t) => [t.data, t])));
       this.livros.set(e.livros);
       this.filmes.set(e.filmes);
       this.materias.set(e.materias);
@@ -280,12 +289,20 @@ export class PersonaStore {
     return () => firstValueFrom(marcar ? this.http.put<void>(url, null) : this.http.delete<void>(url));
   }
 
-  // ---------- academia: só "fui" ----------
-  alternarAcademia(data: string) {
-    const marcar = !this.academia().has(data);
-    const inverter = () => this.academia.update((s) => alternarNoSet(s, data));
-    inverter();
-    this.chamar(this.alternarRemoto(`/api/academia/${data}`, marcar), inverter);
+  // ---------- academia: um treino por dia (título, descrição e foto opcionais) ----------
+  async salvarTreino({ data, ...dados }: Treino) {
+    const salvo = await this.chamar(() => firstValueFrom(this.http.put<Treino>(`/api/academia/${data}`, dados)));
+    if (salvo) this.treinos.update((m) => new Map(m).set(salvo.data, salvo));
+    return salvo;
+  }
+  async apagarTreino(data: string) {
+    const ok = await this.chamar(async () => (await this.del(`/api/academia/${data}`)(), true));
+    if (ok)
+      this.treinos.update((m) => {
+        const novo = new Map(m);
+        novo.delete(data);
+        return novo;
+      });
   }
 
   // ---------- livros ----------
@@ -430,6 +447,7 @@ export class PersonaStore {
   doDia(data: string) {
     return {
       academia: this.academia().has(data),
+      treino: this.treinos().get(data),
       livros: this.livros().filter((l) => l.data === data),
       filmes: this.filmes().filter((f) => f.data === data),
       sessoes: this.sessoes().filter((s) => s.data === data),

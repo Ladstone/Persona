@@ -1,20 +1,19 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { PersonaStore, iso } from '../persona.store';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { reduzirImagem } from '../imagem';
+import { PersonaStore, Treino, iso } from '../persona.store';
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const SEMANA_LONGA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
-// Progresso na academia: sequências, o mês atual dia a dia e quantos dias por mês no ano.
+// Academia: tocar num dia registra o treino (título, descrição e foto) ou mostra o que foi anotado.
+// Embaixo, sequências e quantos dias por mês no ano.
 @Component({
   selector: 'app-academia',
   styleUrl: './academia.css',
   template: `
-    <div class="topo">
-      <h1>Academia</h1>
-      <button type="button" class="btn hoje" [class.feito]="foiHoje()" [attr.aria-pressed]="foiHoje()" (click)="store.alternarAcademia(store.hoje)">
-        {{ foiHoje() ? '✓ Fui hoje' : 'Marcar que fui hoje' }}
-      </button>
-    </div>
+    <h1>Academia</h1>
 
     <section class="resumo" aria-label="Resumo">
       <div class="numero destaque">
@@ -35,35 +34,124 @@ const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho'
       </div>
     </section>
 
-    <section class="folha bloco">
-      <div class="cab">
+    <div class="dias">
+      <section class="folha calendario" [attr.aria-label]="nomeMes()">
         <h2>{{ nomeMes() }}</h2>
-        <p class="muted">Toque num dia para marcar ou desmarcar.</p>
-      </div>
-      <div class="mes">
-        @for (s of semana; track $index) {
-          <span class="dsem" aria-hidden="true">{{ s }}</span>
-        }
-        @for (c of doMes().celulas; track $index) {
-          @if (!c) {
-            <span></span>
-          } @else {
-            <button
-              type="button"
-              class="dia"
-              [class.fui]="c.fui"
-              [class.hoje]="c.chave === store.hoje"
-              [disabled]="c.futuro"
-              [attr.aria-pressed]="c.fui"
-              [attr.aria-label]="'Dia ' + c.d + (c.fui ? ': fui' : ': não fui')"
-              (click)="store.alternarAcademia(c.chave)"
-            >
-              {{ c.d }}
-            </button>
+        <div class="mes">
+          @for (s of semana; track $index) {
+            <span class="dsem" aria-hidden="true">{{ s }}</span>
           }
+          @for (c of doMes().celulas; track $index) {
+            @if (!c) {
+              <span></span>
+            } @else {
+              <button
+                type="button"
+                class="dia"
+                [class.fui]="!!c.treino"
+                [class.com-foto]="!!c.treino?.foto"
+                [class.hoje]="c.chave === store.hoje"
+                [class.escolhido]="c.chave === selecionado()"
+                [style.background-image]="c.treino?.foto ? fundoFoto(c.treino!.foto) : null"
+                [disabled]="c.futuro"
+                [attr.aria-pressed]="c.chave === selecionado()"
+                [attr.aria-label]="rotuloDia(c.d, c.treino)"
+                (click)="escolher(c.chave)"
+              >
+                <span class="num">{{ c.d }}</span>
+                @if (c.treino?.titulo) {
+                  <span class="titulo-dia">{{ c.treino!.titulo }}</span>
+                }
+              </button>
+            }
+          }
+        </div>
+      </section>
+
+      @if (dia(); as d) {
+        @if (!largo()) {
+          <div class="fundo" aria-hidden="true" (click)="fechar()"></div>
         }
-      </div>
-    </section>
+        <aside class="painel" [class.folha-baixo]="!largo()" [attr.role]="largo() ? null : 'dialog'" [attr.aria-modal]="largo() ? null : 'true'" [attr.aria-label]="d.nome" (keydown.escape)="fechar()">
+          <div class="cab-painel">
+            <h2>{{ d.nome }}</h2>
+            @if (d.chave === store.hoje) {
+              <span class="tag-hoje">Hoje</span>
+            }
+            @if (!largo()) {
+              <button type="button" class="fechar" aria-label="Fechar" (click)="fechar()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
+            }
+          </div>
+
+          @if (d.treino && !editando()) {
+            @if (d.treino.foto) {
+              <img class="foto-grande" [src]="d.treino.foto" alt="Foto do treino" />
+            }
+            <div class="ver">
+              <h3>{{ d.treino.titulo || 'Treino' }}</h3>
+              @if (d.treino.descricao) {
+                <p class="descricao">{{ d.treino.descricao }}</p>
+              }
+              @if (!confirmando()) {
+                <div class="acoes">
+                  <button type="button" class="btn" (click)="editar(d.treino)">Editar</button>
+                  <button type="button" class="btn perigo" (click)="confirmando.set(true)">Apagar</button>
+                </div>
+              } @else {
+                <div class="confirmar" role="alert">
+                  <span>Apagar o treino deste dia?</span>
+                  <button type="button" class="btn btn-primario" (click)="apagar(d.chave)">Sim, apagar</button>
+                  <button type="button" class="btn" (click)="confirmando.set(false)">Não</button>
+                </div>
+              }
+            </div>
+          } @else {
+            <form class="form" (submit)="salvar($event, d.chave)">
+              @if (editando()) {
+                <p class="intro">Editar o treino deste dia</p>
+              } @else {
+                <p class="intro">Você foi neste dia? Conte como foi.</p>
+              }
+              <label class="rotulo">
+                Título
+                <input class="campo" [value]="titulo()" (input)="titulo.set(valor($event))" maxlength="200" />
+              </label>
+              <label class="rotulo">
+                Descrição
+                <textarea class="campo" rows="4" [value]="descricao()" (input)="descricao.set(valor($event))" maxlength="5000"></textarea>
+              </label>
+              <div class="rotulo">
+                <span>Foto</span>
+                <input #arquivo type="file" accept="image/*" hidden (change)="escolherFoto(arquivo)" />
+                @if (foto()) {
+                  <div class="foto-escolhida">
+                    <img class="mini" [src]="foto()" alt="Foto escolhida" />
+                    <button type="button" class="btn" (click)="arquivo.click()">Trocar</button>
+                    <button type="button" class="btn" (click)="foto.set('')">Tirar foto</button>
+                  </div>
+                } @else {
+                  <button type="button" class="adicionar-foto" [disabled]="enviando()" (click)="arquivo.click()">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+                    {{ enviando() ? 'Enviando foto…' : 'Adicionar foto' }}
+                  </button>
+                }
+                @if (avisoFoto(); as a) {
+                  <p class="aviso" role="alert">{{ a }}</p>
+                }
+              </div>
+              <div class="acoes">
+                <button type="submit" class="btn btn-primario" [disabled]="enviando() || salvando()">{{ salvando() ? 'Salvando…' : 'Salvar treino' }}</button>
+                @if (editando()) {
+                  <button type="button" class="btn" (click)="editando.set(false)">Cancelar</button>
+                }
+              </div>
+            </form>
+          }
+        </aside>
+      }
+    </div>
 
     <section class="folha bloco">
       <div class="cab">
@@ -122,7 +210,99 @@ export class Academia {
   protected readonly ano = signal(this.anoAtual);
   protected readonly foco = signal<number | null>(null);
 
-  protected readonly foiHoje = computed(() => this.store.academia().has(this.store.hoje));
+  // tela larga: o painel do dia fica ao lado do calendário; no celular ele sobe de baixo ao tocar num dia
+  protected readonly largo = signal(true);
+  protected readonly selecionado = signal<string | null>(null);
+  protected readonly editando = signal(false);
+  protected readonly confirmando = signal(false);
+  protected readonly titulo = signal('');
+  protected readonly descricao = signal('');
+  protected readonly foto = signal('');
+  protected readonly enviando = signal(false);
+  protected readonly salvando = signal(false);
+  protected readonly avisoFoto = signal<string | null>(null);
+
+  protected readonly dia = computed(() => {
+    const chave = this.selecionado();
+    if (!chave) return null;
+    const [a, m, d] = chave.split('-').map(Number);
+    const nome = `${SEMANA_LONGA[new Date(a, m - 1, d).getDay()]}, ${d} de ${MESES_LONGOS[m - 1]}`;
+    return { chave, nome, treino: this.store.treinos().get(chave) };
+  });
+
+  constructor() {
+    const consulta = matchMedia('(min-width: 900px)');
+    this.largo.set(consulta.matches);
+    // vindo do calendário (?dia=AAAA-MM-DD) abre aquele dia; senão, em tela larga, abre hoje
+    const pedido = inject(ActivatedRoute).snapshot.queryParamMap.get('dia');
+    if (pedido && /^\d{4}-\d{2}-\d{2}$/.test(pedido) && pedido <= this.store.hoje) this.selecionado.set(pedido);
+    else if (consulta.matches) this.selecionado.set(this.store.hoje);
+    const aoMudar = (e: MediaQueryListEvent) => this.largo.set(e.matches);
+    consulta.addEventListener('change', aoMudar);
+    inject(DestroyRef).onDestroy(() => consulta.removeEventListener('change', aoMudar));
+  }
+
+  protected escolher(chave: string) {
+    this.selecionado.set(chave);
+    this.limparFormulario();
+  }
+  protected fechar() {
+    if (!this.largo()) this.selecionado.set(null);
+  }
+  protected editar(t: Treino) {
+    this.titulo.set(t.titulo);
+    this.descricao.set(t.descricao);
+    this.foto.set(t.foto);
+    this.avisoFoto.set(null);
+    this.editando.set(true);
+  }
+  protected async salvar(e: Event, data: string) {
+    e.preventDefault();
+    this.salvando.set(true);
+    const salvo = await this.store.salvarTreino({ data, titulo: this.titulo().trim(), descricao: this.descricao().trim(), foto: this.foto() });
+    this.salvando.set(false);
+    if (salvo) this.limparFormulario();
+  }
+  protected async apagar(data: string) {
+    await this.store.apagarTreino(data);
+    this.limparFormulario();
+  }
+  protected async escolherFoto(campo: HTMLInputElement) {
+    const arquivo = campo.files?.[0];
+    campo.value = '';
+    if (!arquivo) return;
+    this.avisoFoto.set(null);
+    this.enviando.set(true);
+    try {
+      const { dados } = await reduzirImagem(arquivo);
+      const url = await this.store.enviarImagem(dados);
+      if (url) this.foto.set(url);
+    } catch {
+      this.avisoFoto.set(`Não foi possível abrir "${arquivo.name}". Escolha uma foto JPEG, PNG ou WebP.`);
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+  protected valor(e: Event) {
+    return (e.target as HTMLInputElement | HTMLTextAreaElement).value;
+  }
+  // a foto cobre o quadradinho; a sombra deixa o número e o título legíveis por cima
+  protected fundoFoto(url: string) {
+    return this.largo()
+      ? `linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.05) 40%, rgba(0, 0, 0, 0.7)), url("${url}")`
+      : `linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)), url("${url}")`;
+  }
+  protected rotuloDia(d: number, t: Treino | undefined) {
+    return `Dia ${d}` + (t ? `: ${t.titulo || 'treino registrado'}` : '');
+  }
+  private limparFormulario() {
+    this.editando.set(false);
+    this.confirmando.set(false);
+    this.titulo.set('');
+    this.descricao.set('');
+    this.foto.set('');
+    this.avisoFoto.set(null);
+  }
   protected readonly datas = computed(() => [...this.store.academia()].sort());
 
   // dias seguidos até hoje (ou até ontem, se hoje ainda não foi)
@@ -153,13 +333,13 @@ export class Academia {
     const primeiro = new Date(this.anoAtual, this.mesAtual, 1);
     const total = new Date(this.anoAtual, this.mesAtual + 1, 0).getDate();
     const hojeDia = Number(this.store.hoje.slice(8, 10));
-    const celulas: ({ d: number; chave: string; fui: boolean; futuro: boolean } | null)[] = Array.from({ length: primeiro.getDay() }, () => null);
+    const celulas: ({ d: number; chave: string; treino: Treino | undefined; futuro: boolean } | null)[] = Array.from({ length: primeiro.getDay() }, () => null);
     let feitos = 0;
     for (let d = 1; d <= total; d++) {
       const chave = iso(new Date(this.anoAtual, this.mesAtual, d));
-      const fui = this.store.academia().has(chave);
-      if (fui) feitos++;
-      celulas.push({ d, chave, fui, futuro: d > hojeDia });
+      const treino = this.store.treinos().get(chave);
+      if (treino) feitos++;
+      celulas.push({ d, chave, treino, futuro: d > hojeDia });
     }
     return { celulas, feitos, ate: hojeDia };
   });

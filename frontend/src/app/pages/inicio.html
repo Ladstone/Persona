@@ -44,7 +44,7 @@
         [style.--cor]="categorias.academia.cor"
         [attr.aria-pressed]="dia().academia"
         [disabled]="futuro()"
-        (click)="store.alternarAcademia(selecionado())"
+        (click)="academia()"
       >
         <span class="ponto"></span>{{ dia().academia ? 'Fui à academia' : 'Academia' }}
       </button>
@@ -109,9 +109,9 @@
         }
         @if (dia().academia) {
           <li [style.--cor]="categorias.academia.cor">
-            <div class="conteudo">Fui à academia</div>
+            <div class="conteudo">Fui à academia{{ dia().treino?.titulo ? ': ' + dia().treino!.titulo : '' }}</div>
             <div class="acoes">
-              <app-menu-acoes [editavel]="false" oque="academia" (apagar)="store.alternarAcademia(selecionado())" />
+              <app-menu-acoes oque="o treino deste dia" (editar)="abrirAcademia()" (apagar)="store.apagarTreino(selecionado())" />
             </div>
           </li>
         }

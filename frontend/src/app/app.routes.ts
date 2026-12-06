@@ -3,7 +3,7 @@ import { Inicio } from './pages/inicio';
 
 export const routes: Routes = [
   { path: '', component: Inicio, title: 'Persona', data: { largo: true } },
-  { path: 'academia', loadComponent: () => import('./pages/academia').then((m) => m.Academia), title: 'Academia · Persona' },
+  { path: 'academia', loadComponent: () => import('./pages/academia').then((m) => m.Academia), title: 'Academia · Persona', data: { largo: true } },
   { path: 'estudo', loadComponent: () => import('./pages/estudo').then((m) => m.Estudo), title: 'Estudo · Persona' },
   { path: 'livros', loadComponent: () => import('./pages/livros').then((m) => m.Livros), title: 'Livros · Persona' },
   { path: 'filmes', loadComponent: () => import('./pages/filmes').then((m) => m.Filmes), title: 'Filmes · Persona' },

@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { CATEGORIAS, Categoria, LISTA_CATEGORIAS, PersonaStore } from '../persona.store';
 import { Calendario } from '../components/calendario';
 import { CheckItem } from '../components/check-item';
@@ -19,6 +20,7 @@ type TipoForm = TipoRegistro;
 })
 export class Inicio {
   protected readonly store = inject(PersonaStore);
+  private readonly router = inject(Router);
   protected readonly categorias = CATEGORIAS;
   protected readonly times = TIMES;
   protected readonly listaCategorias = LISTA_CATEGORIAS;
@@ -31,6 +33,14 @@ export class Inicio {
   protected readonly nomeMes = computed(() =>
     new Date(this.ano(), this.mes(), 1).toLocaleDateString('pt-BR', { month: 'long' }),
   );
+  // o chip só marca que foi; se já foi, abre o treino do dia na aba Academia (título, descrição, foto)
+  protected academia() {
+    if (this.dia().academia) this.abrirAcademia();
+    else this.store.salvarTreino({ data: this.selecionado(), titulo: '', descricao: '', foto: '' });
+  }
+  protected abrirAcademia() {
+    this.router.navigate(['/academia'], { queryParams: { dia: this.selecionado() } });
+  }
   protected mudarMes(delta: number) {
     const d = new Date(this.ano(), this.mes() + delta, 1);
     this.ano.set(d.getFullYear());
