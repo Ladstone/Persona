@@ -23,6 +23,8 @@ from app.models import (
     CompromissoAtualizar,
     CompromissoBase,
     Estado,
+    FotoDia,
+    FotoEnviar,
     ImagemEnviar,
     Treino,
     Filme,
@@ -101,6 +103,7 @@ def _itens_com_feitos(db: Session) -> list[ItemChecklistLer]:
 def estado(db: SessaoDB):
     return Estado(
         academia=db.exec(select(Academia)).all(),
+        fotos=db.exec(select(FotoDia).order_by(FotoDia.id)).all(),
         livros=db.exec(select(Livro)).all(),
         filmes=db.exec(select(Filme)).all(),
         materias=[m.nome for m in db.exec(select(Materia).order_by(Materia.id))],
@@ -160,6 +163,20 @@ def desmarcar_academia(data: date, db: SessaoDB):
         _apagar_imagens(_imagens_de([{"imagem": a.foto}]))
         db.delete(a)
         db.commit()
+
+
+# ---------- fotos do dia ----------
+@router.post("/fotos-do-dia", response_model=FotoDia, status_code=201)
+def adicionar_foto_do_dia(enviada: FotoEnviar, db: SessaoDB):
+    return _salvar(db, FotoDia.model_validate(enviada))
+
+
+@router.delete("/fotos-do-dia/{id_}", status_code=204)
+def apagar_foto_do_dia(id_: int, db: SessaoDB):
+    foto = _buscar(db, FotoDia, id_)
+    _apagar_imagens(_imagens_de([{"imagem": foto.foto}]))
+    db.delete(foto)
+    db.commit()
 
 
 # ---------- livros ----------
@@ -396,10 +413,11 @@ def ler_imagem(nome: str):
 
 
 def limpar_imagens_soltas() -> None:
-    """Apaga imagens enviadas há mais de um dia que nenhuma nota nem treino usa (ex.: nota descartada antes de salvar)."""
+    """Apaga imagens enviadas há mais de um dia que nenhuma nota, treino ou foto do dia usa (ex.: nota descartada antes de salvar)."""
     with Session(engine) as db:
         usadas = set().union(*(_imagens_de(n.blocos) for n in db.exec(select(Nota)).all()))
         usadas |= _imagens_de([{"imagem": a.foto} for a in db.exec(select(Academia)).all()])
+        usadas |= _imagens_de([{"imagem": f.foto} for f in db.exec(select(FotoDia)).all()])
     limite = time.time() - 24 * 3600
     for arquivo in pasta_imagens().iterdir():
         if NOME_IMAGEM.match(arquivo.name) and arquivo.name not in usadas and arquivo.stat().st_mtime < limite:

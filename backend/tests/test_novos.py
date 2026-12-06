@@ -281,3 +281,51 @@ def test_migracao_da_academia_antiga(tmp_path, monkeypatch):
     with antigo.begin() as con:
         linhas = con.execute(text("SELECT data, titulo, descricao, foto FROM academia ORDER BY data")).all()
     assert [tuple(l) for l in linhas] == [("2026-11-30", "", "", ""), ("2026-12-01", "", "", "")]
+
+
+def test_nota_com_checklist(client):  # noqa: F811
+    itens = [{"texto": "Comprar whey", "feito": True}, {"texto": "Trocar a toalha"}]
+    nota = client.post("/api/notas", json={"titulo": "Mercado", "tags": [], "data": "2026-12-05", "blocos": [{"tipo": "checklist", "itens": itens}]}).json()
+    assert nota["blocos"][0]["itens"] == [{"texto": "Comprar whey", "feito": True}, {"texto": "Trocar a toalha", "feito": False}]
+    itens[1]["feito"] = True
+    nota = client.patch(f"/api/notas/{nota['id']}", json={"blocos": [{"tipo": "checklist", "itens": itens}]}).json()
+    assert all(i["feito"] for i in nota["blocos"][0]["itens"])
+
+
+def test_fotos_do_dia(client, monkeypatch):  # noqa: F811
+    from app import api
+    from app.api import limpar_imagens_soltas, pasta_imagens
+    from app.db import get_session
+    from app.main import app
+
+    monkeypatch.setattr(api, "engine", next(app.dependency_overrides[get_session]()).get_bind())
+    urls = [client.post("/api/imagens", json={"dados": PNG_1PX}).json()["url"] for _ in range(2)]
+    fotos = [client.post("/api/fotos-do-dia", json={"data": "2026-12-03", "foto": u}).json() for u in urls]
+    assert [f["foto"] for f in client.get("/api/estado").json()["fotos"]] == urls  # na ordem em que entraram
+
+    nome = urls[0].rsplit("/", 1)[-1]
+    antigo = time.time() - 3 * 24 * 3600
+    os.utime(pasta_imagens() / nome, (antigo, antigo))
+    limpar_imagens_soltas()
+    assert (pasta_imagens() / nome).exists()  # a limpeza não apaga foto do dia
+
+    assert client.delete(f"/api/fotos-do-dia/{fotos[0]['id']}").status_code == 204
+    assert not (pasta_imagens() / nome).exists()
+    assert [f["foto"] for f in client.get("/api/estado").json()["fotos"]] == urls[1:]
+    assert client.post("/api/fotos-do-dia", json={"data": "2026-12-03", "foto": ""}).status_code == 422
+
+
+def test_migracao_da_foto_unica_do_dia(tmp_path, monkeypatch):
+    from sqlalchemy import create_engine, text
+
+    from app import db
+
+    antigo = create_engine(f"sqlite:///{tmp_path / 'antigo.db'}")
+    with antigo.begin() as con:
+        con.execute(text("CREATE TABLE foto_do_dia (data DATE PRIMARY KEY, foto VARCHAR NOT NULL)"))
+        con.execute(text("INSERT INTO foto_do_dia VALUES ('2026-12-01', '/api/imagens/a.jpg')"))
+    monkeypatch.setattr(db, "engine", antigo)
+    db.init_db()
+    with antigo.begin() as con:
+        assert [tuple(l) for l in con.execute(text("SELECT data, foto FROM foto_dia"))] == [("2026-12-01", "/api/imagens/a.jpg")]
+        assert not con.execute(text("SELECT 1 FROM sqlite_master WHERE name='foto_do_dia'")).first()

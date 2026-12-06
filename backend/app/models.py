@@ -20,6 +20,17 @@ class Academia(Treino, table=True):
     data: date = Field(primary_key=True)
 
 
+# ---------- fotos do dia: um carrossel por dia; a foto à vista aparece no quadradinho do calendário ----------
+class FotoEnviar(SQLModel):
+    data: date = Field(index=True)
+    foto: str = Field(min_length=1)  # /api/imagens/<nome>
+
+
+class FotoDia(FotoEnviar, table=True):
+    __tablename__ = "foto_dia"
+    id: int | None = Field(default=None, primary_key=True)
+
+
 # ---------- livros: um registro por livro lido, como os filmes ----------
 class LivroBase(SQLModel):
     data: date = Field(index=True)  # dia em que terminou (ou registrou) o livro
@@ -176,10 +187,17 @@ class Traco(SQLModel):
     op: float = Field(default=1, gt=0, le=1)
 
 
-class Bloco(SQLModel):
-    """Pedaço de uma nota: texto, imagem (com desenho por cima, opcional) ou desenho."""
+class ItemNota(SQLModel):
+    """Uma linha de checklist dentro de uma nota."""
 
-    tipo: Literal["texto", "imagem", "desenho"]
+    texto: str = Field(default="", max_length=1000)
+    feito: bool = False
+
+
+class Bloco(SQLModel):
+    """Pedaço de uma nota: texto, checklist, imagem (com desenho por cima, opcional) ou desenho."""
+
+    tipo: Literal["texto", "checklist", "imagem", "desenho"]
     texto: str = ""
     imagem: str = ""  # /api/imagens/<nome>
     proporcao: float = Field(default=0.75, gt=0, le=10)  # altura / largura da imagem
@@ -188,6 +206,7 @@ class Bloco(SQLModel):
     # fundo do bloco de desenho: pontinhos, quadriculado, linhas, partitura, quadrados para caracteres chineses ou branco
     malha: Literal["pontos", "quadriculado", "linhas", "partitura", "chines", "branco"] = "pontos"
     tracos: list[Traco] = Field(default_factory=list, max_length=2000)
+    itens: list[ItemNota] = Field(default_factory=list, max_length=500)  # só no checklist
 
 
 class NotaBase(SQLModel):
@@ -262,6 +281,7 @@ class Sincronizacao(SQLModel, table=True):
 # ---------- tudo de uma vez ----------
 class Estado(SQLModel):
     academia: list[Academia]
+    fotos: list[FotoDia]
     livros: list[Livro]
     filmes: list[Filme]
     materias: list[str]
