@@ -1,3 +1,56 @@
 {
-  "/api": { "target": "http://127.0.0.1:8000", "secure": false }
+  "/api": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/externo/deezer": {
+    "target": "https://api.deezer.com",
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/externo/deezer": ""
+    },
+    "headers": {
+      "User-Agent": "persona-app"
+    }
+  },
+  "/externo/espn": {
+    "target": "https://site.api.espn.com",
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/externo/espn": ""
+    },
+    "headers": {
+      "User-Agent": "persona-app"
+    }
+  },
+  "/externo/openlibrary": {
+    "target": "https://openlibrary.org",
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/externo/openlibrary": ""
+    },
+    "headers": {
+      "User-Agent": "persona-app"
+    }
+  },
+  "/externo/thesportsdb": {
+    "target": "https://www.thesportsdb.com",
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/externo/thesportsdb": ""
+    },
+    "headers": {
+      "User-Agent": "persona-app"
+    }
+  },
+  "/externo/wikipedia": {
+    "target": "https://pt.wikipedia.org",
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/externo/wikipedia": ""
+    },
+    "headers": {
+      "User-Agent": "persona-app"
+    }
+  }
 }

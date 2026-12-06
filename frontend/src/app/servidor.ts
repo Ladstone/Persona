@@ -12,6 +12,11 @@ export const rotasBackup: Routes = [];
 export const lembrete: Type<unknown> | null = null;
 export const avisoSemDados = 'Não foi possível carregar seus dados. Verifique se o servidor está rodando e recarregue a página.';
 
+// no computador, quem atualiza os jogos é o backend
+export async function novidadesDosJogos(): Promise<boolean> {
+  return false;
+}
+
 // endereço para mostrar na tela uma foto guardada como /api/imagens/<nome>
 export function enderecoFoto(url: string): string {
   return url;

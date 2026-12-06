@@ -3,7 +3,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { avisoSemDados } from './servidor';
+import { avisoSemDados, novidadesDosJogos } from './servidor';
 
 export function iso(d: Date): string {
   const x = new Date(d);
@@ -311,11 +311,16 @@ export class PersonaStore {
 
   // jogos vêm ao vivo das APIs esportivas (via backend), separados do resto para não atrasar a abertura
   async carregarJogos(atualizar = false) {
-    try {
+    const pedir = async () => {
       const jogos = await firstValueFrom(
         this.http.get<Omit<Jogo, 'data' | 'hora'>[]>('/api/jogos', { params: atualizar ? { atualizar: true } : {} }),
       );
       this.jogos.set(jogos.map(comHorarioLocal));
+    };
+    try {
+      await pedir();
+      // no celular, mostra logo os jogos guardados e troca quando chegarem os do dia
+      if (!atualizar && (await novidadesDosJogos())) await pedir();
     } catch {
       // sem jogos não é motivo para avisar: o resto do app continua funcionando
     }

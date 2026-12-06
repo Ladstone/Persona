@@ -2,8 +2,10 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { from, map } from 'rxjs';
 import { Registro, Tabela, apagar, criar, gravar, mudar, todos } from './banco';
+import { buscarAlbuns, buscarLivros, completar, completarSemPrender } from './buscas';
 import { fazerCopiaDoDia } from './copias';
 import { carregarFotos, guardarFoto, limparFotosSoltas } from './fotos';
+import { atualizarJogos } from './jogos';
 
 class Recusado extends Error {
   constructor(
@@ -91,7 +93,17 @@ async function criarMateria(dados: Registro) {
   return nome;
 }
 
-export async function atender(metodo: string, caminho: string, corpo: unknown): Promise<unknown> {
+async function buscar(oque: string, q: string) {
+  // a busca de filmes usa o TMDB, que precisa de uma chave: o título é digitado e o pôster vem da Wikipédia
+  if (oque === 'filmes') throw new Recusado(503, 'Busca de filmes desativada');
+  try {
+    return await (oque === 'livros' ? buscarLivros(q) : buscarAlbuns(q));
+  } catch (e) {
+    throw new Recusado(502, `A busca não respondeu: ${e}`);
+  }
+}
+
+export async function atender(metodo: string, caminho: string, corpo: unknown, params: Record<string, string> = {}): Promise<unknown> {
   // cópia: o que a tela mudar depois não pode mexer no que foi gravado
   const dados: Registro = corpo ? JSON.parse(JSON.stringify(corpo)) : {};
   const [recurso, chave, parte, qual] = caminho.split('/').slice(2).map(decodeURIComponent); // tira o "" e o "api"
@@ -101,9 +113,10 @@ export async function atender(metodo: string, caminho: string, corpo: unknown): 
     case 'GET estado':
       return estado();
     case 'GET jogos':
+      if (params['atualizar']) await atualizarJogos();
       return (await todos('jogos')).sort((a, b) => a['inicio'].localeCompare(b['inicio']));
     case 'GET busca':
-      throw new Recusado(502, 'As buscas ainda não funcionam na versão do celular');
+      return buscar(chave, params['q'] ?? '');
     case 'POST imagens':
       return guardarFoto(dados['dados']);
     case 'PUT academia':
@@ -132,7 +145,7 @@ export async function atender(metodo: string, caminho: string, corpo: unknown): 
     return null;
   }
   if (recurso === 'albuns' && parte === 'faixas') {
-    if (metodo === 'POST') return achado(await mudar('albuns', id, (a) => a)); // a busca das músicas entra junto com as outras buscas
+    if (metodo === 'POST') return completar('albuns', achado(await mudar('albuns', id, (a) => a))); // tenta de novo achar a capa e as músicas
     return achado(
       await mudar('albuns', id, (a) => ({
         ...a,
@@ -144,11 +157,23 @@ export async function atender(metodo: string, caminho: string, corpo: unknown): 
   switch (metodo) {
     case 'POST': {
       if (obrigatorios.some((c) => dados[c] === undefined || dados[c] === null)) throw new Recusado(422, 'Falta um campo obrigatório');
-      return criar(tabela, { ...structuredClone(padrao), ...conferir(so(dados, campos)) });
+      // salva primeiro e só depois procura a capa: sem internet, o registro não se perde
+      return completarSemPrender(tabela, await criar(tabela, { ...structuredClone(padrao), ...conferir(so(dados, campos)) }));
     }
     case 'PATCH': {
       const mudancas = conferir(so(dados, colecao.mudaveis ?? campos));
-      return achado(await mudar(tabela, id, (antes) => ({ ...antes, ...mudancas })));
+      let outroTitulo = false;
+      const salvo = achado(
+        await mudar(tabela, id, (antes) => {
+          outroTitulo = mudancas['titulo'] !== undefined && mudancas['titulo'] !== antes['titulo'];
+          const depois = { ...antes, ...mudancas };
+          // outro livro ou filme: a capa antiga já não serve
+          if (outroTitulo && tabela === 'livros' && !mudancas['capa']) depois['capa'] = '';
+          if (outroTitulo && tabela === 'filmes') depois['poster'] = '';
+          return depois;
+        }),
+      );
+      return outroTitulo ? completarSemPrender(tabela, salvo) : salvo;
     }
     case 'DELETE':
       // o item do checklist só é escondido: o histórico de marcações continua guardado
@@ -175,7 +200,8 @@ function preparar() {
 
 export const servidorLocal: HttpInterceptorFn = (pedido, seguir) => {
   if (!pedido.url.startsWith('/api/')) return seguir(pedido);
-  const resposta = atender(pedido.method, pedido.url, pedido.body).catch((e) => {
+  const params = Object.fromEntries(pedido.params.keys().map((c) => [c, pedido.params.get(c) ?? '']));
+  const resposta = atender(pedido.method, pedido.url, pedido.body, params).catch((e) => {
     console.error(pedido.method, pedido.url, e);
     throw new HttpErrorResponse({ status: e instanceof Recusado ? e.status : 500, error: e, url: pedido.url });
   });

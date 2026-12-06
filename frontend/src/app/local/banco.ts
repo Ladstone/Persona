@@ -128,6 +128,10 @@ export function gravar(tabela: Tabela, registro: Registro): Promise<Registro> {
   });
 }
 
+export function gravarVarios(tabela: Tabela, registros: Registro[]): Promise<void> {
+  return transacao<void>(tabela, 'readwrite', (t) => registros.forEach((r) => t.put(r)));
+}
+
 // Lê, muda e grava na mesma transação: dois toques rápidos não passam um por cima do outro. undefined = não existe.
 export function mudar(tabela: Tabela, chave: IDBValidKey, f: (antes: Registro) => Registro): Promise<Registro | undefined> {
   return transacao<Registro | undefined>(tabela, 'readwrite', (t, r) => {

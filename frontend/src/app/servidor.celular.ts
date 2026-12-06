@@ -6,6 +6,7 @@ import { LembreteCopia } from './local/lembrete-copia';
 import { servidorLocal } from './local/servidor-local';
 
 export { enderecoFoto } from './local/fotos';
+export { novidadesDosJogos } from './local/todo-dia';
 export const interceptadores: HttpInterceptorFn[] = [servidorLocal];
 export const usarServiceWorker = false; // os arquivos do app já estão no aparelho
 export const temBackup: boolean = true;
