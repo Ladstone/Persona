@@ -79,6 +79,38 @@ class FilmeAtualizar(SQLModel):
     comentario: str | None = None
 
 
+# ---------- álbuns escutados ----------
+class Faixa(SQLModel):
+    nome: str = Field(max_length=500)
+    segundos: int = 0
+    obs: str = Field(default="", max_length=5000)  # observação escrita embaixo da música
+
+
+class AlbumBase(SQLModel):
+    data: date = Field(index=True)  # dia em que escutou
+    titulo: str = Field(min_length=1)
+    artista: str = ""
+    capa: str = ""
+    deezer_id: int | None = None
+    estrelas: int = Field(default=0, ge=0, le=5)
+    comentario: str = ""
+
+
+class Album(AlbumBase, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    faixas: list[dict] = Field(default_factory=list, sa_column=Column(JSON, nullable=False, server_default="[]"))
+
+
+class AlbumAtualizar(SQLModel):
+    data: date | None = None
+    estrelas: int | None = Field(default=None, ge=0, le=5)
+    comentario: str | None = None
+
+
+class ObsFaixa(SQLModel):
+    obs: str = Field(default="", max_length=5000)
+
+
 # ---------- estudo ----------
 class Materia(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
@@ -284,6 +316,7 @@ class Estado(SQLModel):
     fotos: list[FotoDia]
     livros: list[Livro]
     filmes: list[Filme]
+    albuns: list[Album]
     materias: list[str]
     sessoes: list[Sessao]
     tarefas: list[Tarefa]

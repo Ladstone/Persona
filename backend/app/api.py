@@ -19,6 +19,9 @@ from app import busca, jogos
 from app.db import engine, get_session
 from app.models import (
     Academia,
+    Album,
+    AlbumAtualizar,
+    AlbumBase,
     Compromisso,
     CompromissoAtualizar,
     CompromissoBase,
@@ -47,6 +50,7 @@ from app.models import (
     Nota,
     NotaAtualizar,
     NotaCriar,
+    ObsFaixa,
     Sessao,
     SessaoAtualizar,
     SessaoBase,
@@ -106,6 +110,7 @@ def estado(db: SessaoDB):
         fotos=db.exec(select(FotoDia).order_by(FotoDia.id)).all(),
         livros=db.exec(select(Livro)).all(),
         filmes=db.exec(select(Filme)).all(),
+        albuns=db.exec(select(Album)).all(),
         materias=[m.nome for m in db.exec(select(Materia).order_by(Materia.id))],
         sessoes=db.exec(select(Sessao)).all(),
         tarefas=db.exec(select(Tarefa)).all(),
@@ -141,6 +146,11 @@ def buscar_livros(q: str):
 @router.get("/busca/filmes", response_model=list[busca.FilmeEncontrado])
 def buscar_filmes(q: str):
     return busca.buscar_filmes(q)
+
+
+@router.get("/busca/albuns", response_model=list[busca.AlbumEncontrado])
+def buscar_albuns(q: str):
+    return busca.buscar_albuns(q)
 
 
 # ---------- academia ----------
@@ -235,6 +245,58 @@ def preencher_posters() -> None:
 @router.delete("/filmes/{id_}", status_code=204)
 def apagar_filme(id_: int, db: SessaoDB):
     return _apagar(db, Filme, id_)
+
+
+# ---------- álbuns ----------
+def _completar_album(album: Album) -> None:
+    """Preenche a capa e as músicas. Se a busca falhar, o álbum fica sem elas (dá para buscar depois)."""
+    if album.deezer_id is None and (achado := busca.achar_album(album.titulo, album.artista)):
+        album.deezer_id = achado.deezer_id
+        album.artista = album.artista or achado.artista
+        album.capa = album.capa or achado.capa
+    if album.deezer_id is not None and not album.faixas:
+        try:
+            album.faixas = [f.model_dump() for f in busca.buscar_faixas(album.deezer_id)]
+        except HTTPException:
+            pass
+
+
+@router.post("/albuns", response_model=Album, status_code=201)
+def registrar_album(album: AlbumBase, db: SessaoDB):
+    novo = Album.model_validate(album)
+    _completar_album(novo)
+    return _salvar(db, novo)
+
+
+@router.patch("/albuns/{id_}", response_model=Album)
+def atualizar_album(id_: int, mudancas: AlbumAtualizar, db: SessaoDB):
+    album = _buscar(db, Album, id_)
+    _aplicar(album, mudancas)
+    return _salvar(db, album)
+
+
+@router.post("/albuns/{id_}/faixas", response_model=Album)
+def buscar_faixas_do_album(id_: int, db: SessaoDB):
+    """Tenta de novo achar a capa e as músicas de um álbum que ficou sem."""
+    album = _buscar(db, Album, id_)
+    _completar_album(album)
+    return _salvar(db, album)
+
+
+@router.put("/albuns/{id_}/faixas/{n}", response_model=Album)
+def anotar_faixa(id_: int, n: int, anotacao: ObsFaixa, db: SessaoDB):
+    """Observação da música na posição n (a primeira é 0). Texto vazio apaga a observação."""
+    album = _buscar(db, Album, id_)
+    if not 0 <= n < len(album.faixas):
+        raise HTTPException(404, f"O álbum não tem a música {n}")
+    # lista nova: o SQLAlchemy só percebe a mudança no JSON se o objeto for outro
+    album.faixas = [{**f, "obs": anotacao.obs.strip()} if i == n else f for i, f in enumerate(album.faixas)]
+    return _salvar(db, album)
+
+
+@router.delete("/albuns/{id_}", status_code=204)
+def apagar_album(id_: int, db: SessaoDB):
+    return _apagar(db, Album, id_)
 
 
 # ---------- estudo ----------

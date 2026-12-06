@@ -1,9 +1,11 @@
-"""Busca de livros (Open Library, sem chave), filmes (TMDB, precisa de TMDB_TOKEN)
-e pôsteres de filmes (TMDB se houver token; senão Wikipédia, sem chave)."""
+"""Busca de livros (Open Library, sem chave), filmes (TMDB, precisa de TMDB_TOKEN),
+álbuns e suas músicas (Deezer, sem chave) e pôsteres de filmes (TMDB se houver token; senão Wikipédia, sem chave)."""
 
 import json
 import logging
 import os
+import re
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -11,6 +13,8 @@ import urllib.request
 import httpx
 from fastapi import HTTPException
 from pydantic import BaseModel
+
+from app.models import Faixa
 
 TMDB_TOKEN = os.environ.get("TMDB_TOKEN", "")
 log = logging.getLogger(__name__)
@@ -136,3 +140,76 @@ def buscar_capa(titulo: str, autor: str = "") -> str:
     except HTTPException as erro:
         log.warning("Capa de %r não encontrada: %s", titulo, erro.detail)
         return ""
+
+
+# ---------- álbuns (Deezer) ----------
+# A do iTunes deixa discos conhecidos de fora (The New Abnormal, Blonde). O Deezer não dá o ano original
+# dos discos antigos, só o do relançamento, por isso o álbum não guarda o ano.
+class AlbumEncontrado(BaseModel):
+    deezer_id: int
+    titulo: str
+    artista: str
+    capa: str
+    tipo: str  # "Single", "EP" ou "" (álbum)
+
+
+def albuns_do_deezer(dados: dict) -> list[AlbumEncontrado]:
+    return [
+        AlbumEncontrado(
+            deezer_id=a["id"],
+            titulo=a.get("title", ""),
+            artista=a.get("artist", {}).get("name", ""),
+            capa=a.get("cover_big") or "",
+            tipo={"single": "Single", "ep": "EP"}.get(a.get("record_type", ""), ""),
+        )
+        for a in dados.get("data", [])
+    ]
+
+
+def faixas_do_deezer(dados: dict) -> list[Faixa]:
+    return [Faixa(nome=m.get("title", ""), segundos=m.get("duration", 0)) for m in dados.get("data", [])]
+
+
+def _deezer(caminho: str, params: dict) -> dict:
+    try:
+        r = httpx.get(f"https://api.deezer.com/{caminho}", params=params, headers={"User-Agent": "persona-app"}, timeout=15)
+        r.raise_for_status()
+        dados = r.json()
+    except (httpx.HTTPError, ValueError):
+        raise HTTPException(502, "A busca de álbuns (Deezer) não respondeu. Tente de novo.")
+    if "error" in dados:  # o Deezer responde 200 mesmo quando dá erro
+        raise HTTPException(502, "A busca de álbuns (Deezer) não respondeu. Tente de novo.")
+    return dados
+
+
+def buscar_albuns(q: str) -> list[AlbumEncontrado]:
+    return albuns_do_deezer(_deezer("search/album", {"q": q, "limit": 20}))
+
+
+def buscar_faixas(deezer_id: int) -> list[Faixa]:
+    """Músicas do álbum, na ordem do disco."""
+    return faixas_do_deezer(_deezer(f"album/{deezer_id}/tracks", {"limit": 300}))
+
+
+def _simples(t: str) -> str:
+    """Só letras e números, sem acento e sem o que vem entre parênteses ("(Remastered 2009)")."""
+    t = re.sub(r"[(\[].*?[)\]]", "", t) or t
+    return "".join(c for c in unicodedata.normalize("NFD", t.lower()) if c.isalnum())
+
+
+def achar_album(titulo: str, artista: str = "") -> AlbumEncontrado | None:
+    """Para um álbum digitado à mão: o resultado com o mesmo título (e artista, se houver).
+    None se não achar ou se a internet falhar."""
+    if not titulo.strip() or os.environ.get("PERSONA_POSTERS") == "0":
+        return None
+    try:
+        achados = buscar_albuns(f"{titulo} {artista}".strip())
+    except HTTPException as erro:
+        log.warning("Álbum %r não encontrado: %s", titulo, erro.detail)
+        return None
+    t, quem = _simples(titulo), _simples(artista)
+    for a in achados:
+        dele = _simples(a.artista)
+        if _simples(a.titulo) == t and (not quem or quem in dele or dele in quem):
+            return a
+    return None

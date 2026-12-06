@@ -329,3 +329,57 @@ def test_migracao_da_foto_unica_do_dia(tmp_path, monkeypatch):
     with antigo.begin() as con:
         assert [tuple(l) for l in con.execute(text("SELECT data, foto FROM foto_dia"))] == [("2026-12-01", "/api/imagens/a.jpg")]
         assert not con.execute(text("SELECT 1 FROM sqlite_master WHERE name='foto_do_dia'")).first()
+
+
+CAPA = "https://img/x/500x500-000000-80-0-0.jpg"
+DEEZER_BUSCA = {
+    "data": [
+        {"id": 5, "title": "Da Lama ao Caos", "artist": {"name": "DUDA BEAT"}, "cover_big": "https://img/y.jpg", "record_type": "single"},
+        {"id": 7, "title": "Da Lama Ao Caos (Remastered)", "artist": {"name": "Chico Science"}, "cover_big": CAPA, "record_type": "album"},
+    ]
+}
+DEEZER_FAIXAS = {"data": [{"title": "A Cidade", "duration": 288}, {"title": "A Praieira", "duration": 218}]}
+
+
+def _deezer_falso(caminho, params):
+    return DEEZER_BUSCA if caminho == "search/album" else DEEZER_FAIXAS
+
+
+def test_album_com_capa_musicas_e_observacoes(client, monkeypatch):
+    monkeypatch.setattr(busca, "_deezer", _deezer_falso)
+    achado = client.get("/api/busca/albuns", params={"q": "da lama"}).json()[1]
+    assert achado == {"deezer_id": 7, "titulo": "Da Lama Ao Caos (Remastered)", "artista": "Chico Science", "capa": CAPA, "tipo": ""}
+
+    a = client.post("/api/albuns", json={"data": "2026-12-05", **achado}).json()
+    assert [(f["nome"], f["segundos"], f["obs"]) for f in a["faixas"]] == [("A Cidade", 288, ""), ("A Praieira", 218, "")]
+
+    client.put(f"/api/albuns/{a['id']}/faixas/1", json={"obs": " Refrão bom. "})
+    client.patch(f"/api/albuns/{a['id']}", json={"estrelas": 5, "comentario": "Gostei", "data": "2026-12-04"})
+    salvo = client.get("/api/estado").json()["albuns"][0]
+    assert [f["obs"] for f in salvo["faixas"]] == ["", "Refrão bom."]
+    assert (salvo["estrelas"], salvo["comentario"], salvo["data"]) == (5, "Gostei", "2026-12-04")
+
+    assert client.put(f"/api/albuns/{a['id']}/faixas/1", json={"obs": ""}).json()["faixas"][1]["obs"] == ""
+    assert client.put(f"/api/albuns/{a['id']}/faixas/2", json={"obs": "x"}).status_code == 404
+    assert client.patch(f"/api/albuns/{a['id']}", json={"estrelas": 6}).status_code == 422
+    assert client.delete(f"/api/albuns/{a['id']}").status_code == 204
+    assert client.get("/api/estado").json()["albuns"] == []
+
+
+def test_album_sem_internet_e_busca_depois(client, monkeypatch):
+    from fastapi import HTTPException
+
+    def fora_do_ar(caminho, params):
+        raise HTTPException(502, "fora do ar")
+
+    monkeypatch.setenv("PERSONA_POSTERS", "1")
+    monkeypatch.setattr(busca, "_deezer", fora_do_ar)
+    a = client.post("/api/albuns", json={"data": "2026-12-05", "titulo": "da lama ao caos", "artista": "Chico Science & Nação Zumbi"}).json()
+    assert a["capa"] == "" and a["faixas"] == []  # o registro não se perde
+    assert client.get("/api/busca/albuns", params={"q": "x"}).status_code == 502
+
+    monkeypatch.setattr(busca, "_deezer", _deezer_falso)
+    a = client.post(f"/api/albuns/{a['id']}/faixas").json()
+    assert a["capa"] == CAPA and len(a["faixas"]) == 2  # o do mesmo artista, e não o single de outro
+    # título que não bate com nenhum resultado não pega a capa de outro disco
+    assert client.post("/api/albuns", json={"data": "2026-12-05", "titulo": "Demo da banda"}).json()["capa"] == ""
