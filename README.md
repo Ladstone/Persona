@@ -39,6 +39,10 @@ os pedidos a `/api` são respondidos por `frontend/src/app/local/`.
 cd frontend
 npx ng serve --configuration celular --port 4300
 ```
+- **Cópia automática:** uma por dia, ao abrir o app, só com os dados (cerca de 11 KB). Ficam as 7 últimas e uma por mês do último ano.
+- **Fotos:** guardadas uma vez só; uma foto apagada ainda fica 30 dias no aparelho.
+- **Cópia completa** (Mais > Backup): um `.zip` com `persona.json` e a pasta `fotos/`, que também abre em outro aparelho.
+
 Começa vazio: não usa os dados do backend. As buscas e os jogos ainda não funcionam nessa versão.
 Mudou uma rota em `backend/app/api.py`? Mude também em `local/servidor-local.ts`.
 
