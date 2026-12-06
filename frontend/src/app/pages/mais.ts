@@ -9,6 +9,7 @@ import { Tema, TemaService } from '../tema';
   template: `
     <h1>Mais</h1>
     <ul class="folha">
+      <li><a routerLink="/musicas">Músicas</a></li>
       <li><a routerLink="/notas">Notas</a></li>
       <li><a routerLink="/metas">Metas</a></li>
     </ul>

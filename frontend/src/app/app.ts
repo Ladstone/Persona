@@ -29,6 +29,7 @@ export class App {
     { rota: '/estudo', nome: 'Estudo', icone: 'M3 8l9-4 9 4-9 4zM7 10v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5', movel: true },
     { rota: '/livros', nome: 'Livros', icone: 'M5 4h6a2 2 0 012 2v14a2 2 0 00-2-2H5zM19 4h-6a2 2 0 00-2 2v14a2 2 0 012-2h6z', movel: true },
     { rota: '/filmes', nome: 'Filmes', icone: 'M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4', movel: true },
+    { rota: '/musicas', nome: 'Músicas', icone: 'M9 18V6l11-2v12M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z' },
     { rota: '/notas', nome: 'Notas', icone: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5' },
     { rota: '/metas', nome: 'Metas', icone: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 16a4 4 0 100-8 4 4 0 000 8z' },
   ];

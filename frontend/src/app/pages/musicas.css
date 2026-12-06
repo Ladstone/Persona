@@ -1,0 +1,89 @@
+:host {
+  display: block;
+}
+.cab {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+.cab .btn {
+  min-height: 44px;
+}
+.busca {
+  margin-bottom: 1.75rem;
+}
+.albuns {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem 1.25rem;
+}
+.albuns a {
+  display: flex;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+}
+.albuns a:hover .titulo {
+  text-decoration: underline 2px;
+  text-underline-offset: 3px;
+}
+.capa {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  margin-bottom: 0.75rem;
+  border: 3px solid var(--tinta);
+  box-shadow: 5px 5px 0 var(--tinta);
+  background: var(--superficie);
+}
+.capa-falsa {
+  display: grid;
+  place-items: center;
+  padding: 0.75rem;
+  background: var(--marca);
+  color: var(--sobre-cor);
+  text-align: center;
+  font-weight: 900;
+  font-size: 1.2rem;
+  line-height: 1.15;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.titulo {
+  font-weight: 900;
+  font-size: 1.1rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.artista {
+  font-size: 0.95rem;
+  line-height: 1.3;
+  margin-top: 0.15rem;
+}
+.pe {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 0.5rem;
+  margin-top: 0.25rem;
+}
+.quando {
+  font-size: 0.9rem;
+}
+.vazio {
+  grid-column: 1 / -1;
+}
+@media (min-width: 700px) {
+  .albuns {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 2rem 1.6rem;
+  }
+}

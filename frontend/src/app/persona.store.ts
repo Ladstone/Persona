@@ -15,13 +15,14 @@ function diasAtras(n: number): string {
   return iso(d);
 }
 
-export type Categoria = 'academia' | 'leitura' | 'filme' | 'estudo' | 'compromisso' | 'jogo' | 'habitos';
+export type Categoria = 'academia' | 'leitura' | 'filme' | 'album' | 'estudo' | 'compromisso' | 'jogo' | 'habitos';
 
 // categorias que aparecem no calendário, cada uma com sua cor de marca-texto
 export const CATEGORIAS: Record<Categoria, { nome: string; cor: string }> = {
   academia: { nome: 'Academia', cor: '#9fd3f5' },
   leitura: { nome: 'Livro', cor: '#f5e663' },
   filme: { nome: 'Filme', cor: '#f9c08a' },
+  album: { nome: 'Álbum', cor: '#4fc7b8' },
   estudo: { nome: 'Estudo', cor: '#a8e6a1' },
   compromisso: { nome: 'Lembrete', cor: '#f4a6c6' },
   jogo: { nome: 'Jogos', cor: '#c3c9d4' },
@@ -67,6 +68,23 @@ export interface Filme {
   tmdb_id: number | null;
   estrelas: number;
   comentario: string;
+}
+export interface Faixa {
+  nome: string;
+  segundos: number;
+  obs: string;
+}
+// álbum escutado num dia; a capa e as músicas vêm da busca
+export interface Album {
+  id: number;
+  data: string;
+  titulo: string;
+  artista: string;
+  capa: string;
+  deezer_id: number | null;
+  estrelas: number;
+  comentario: string;
+  faixas: Faixa[];
 }
 export interface Sessao {
   id: number;
@@ -146,12 +164,21 @@ export interface FilmeEncontrado {
   poster: string;
 }
 
+export interface AlbumEncontrado {
+  deezer_id: number;
+  titulo: string;
+  artista: string;
+  capa: string;
+  tipo: string; // 'Single', 'EP' ou '' (álbum)
+}
+
 // formato que a API devolve em GET /api/estado
 interface Estado {
   academia: Treino[];
   fotos: FotoDia[];
   livros: Livro[];
   filmes: Filme[];
+  albuns: Album[];
   materias: string[];
   sessoes: Sessao[];
   tarefas: TarefaEstudo[];
@@ -242,6 +269,7 @@ export class PersonaStore {
   }
   readonly livros = signal<Livro[]>([]);
   readonly filmes = signal<Filme[]>([]);
+  readonly albuns = signal<Album[]>([]);
   readonly materias = signal<string[]>([]);
   readonly sessoes = signal<Sessao[]>([]);
   readonly tarefasEstudo = signal<TarefaEstudo[]>([]);
@@ -263,6 +291,7 @@ export class PersonaStore {
       this.fotos.set(e.fotos);
       this.livros.set(e.livros);
       this.filmes.set(e.filmes);
+      this.albuns.set(e.albuns);
       this.materias.set(e.materias);
       this.sessoes.set(e.sessoes);
       this.tarefasEstudo.set(e.tarefas);
@@ -383,6 +412,34 @@ export class PersonaStore {
     return firstValueFrom(this.http.get<FilmeEncontrado[]>('/api/busca/filmes', { params: { q } }));
   }
 
+  // ---------- álbuns ----------
+  async registrarAlbum(a: Omit<Album, 'id' | 'faixas'>) {
+    const album = await this.chamar(this.post<Album>('/api/albuns', a));
+    if (album) this.albuns.update((l) => [...l, album]);
+    return album;
+  }
+  async atualizarAlbum(id: number, mudancas: Partial<Pick<Album, 'data' | 'estrelas' | 'comentario'>>) {
+    const album = await this.chamar(this.patch<Album>(`/api/albuns/${id}`, mudancas));
+    if (album) this.trocar(this.albuns, album);
+  }
+  // observação da música na posição n; texto vazio apaga
+  async anotarFaixa(id: number, n: number, obs: string) {
+    const album = await this.chamar(() => firstValueFrom(this.http.put<Album>(`/api/albuns/${id}/faixas/${n}`, { obs })));
+    if (album) this.trocar(this.albuns, album);
+    return album;
+  }
+  async buscarFaixas(id: number) {
+    const album = await this.chamar(this.post<Album>(`/api/albuns/${id}/faixas`, null));
+    if (album) this.trocar(this.albuns, album);
+    return album;
+  }
+  apagarAlbum(id: number) {
+    return this.apagarDe(this.albuns, `/api/albuns/${id}`, id);
+  }
+  buscarAlbuns(q: string) {
+    return firstValueFrom(this.http.get<AlbumEncontrado[]>('/api/busca/albuns', { params: { q } }));
+  }
+
   // ---------- estudo ----------
   async editarEstudo(id: number, mudancas: Partial<Sessao>) {
     const s = await this.chamar(this.patch<Sessao>(`/api/sessoes/${id}`, mudancas));
@@ -496,6 +553,7 @@ export class PersonaStore {
       fotos: this.fotosDoDia().get(data) ?? [],
       livros: this.livros().filter((l) => l.data === data),
       filmes: this.filmes().filter((f) => f.data === data),
+      albuns: this.albuns().filter((a) => a.data === data),
       sessoes: this.sessoes().filter((s) => s.data === data),
       compromissos: this.compromissos()
         .filter((c) => ocorreEm(c, data))
@@ -511,6 +569,7 @@ export class PersonaStore {
     if (d.academia) cats.push('academia');
     if (d.livros.length) cats.push('leitura');
     if (d.filmes.length) cats.push('filme');
+    if (d.albuns.length) cats.push('album');
     if (d.sessoes.length) cats.push('estudo');
     if (d.compromissos.length) cats.push('compromisso');
     if (d.jogos.length) cats.push('jogo');

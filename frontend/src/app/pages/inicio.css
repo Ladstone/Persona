@@ -423,3 +423,21 @@
   color: var(--tinta-clara);
   font-weight: 600;
 }
+
+/* álbum no painel do dia */
+.capa-album {
+  flex: none;
+  align-self: center;
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border: 2px solid var(--tinta);
+}
+.capa-album + .conteudo {
+  min-width: 0; /* no celular, o ⋮ continua na mesma linha */
+}
+.link-album {
+  color: inherit;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}

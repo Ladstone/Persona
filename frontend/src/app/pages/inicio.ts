@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { CATEGORIAS, Categoria, LISTA_CATEGORIAS, PersonaStore } from '../persona.store';
 import { Calendario } from '../components/calendario';
 import { CheckItem } from '../components/check-item';
@@ -15,7 +15,7 @@ type TipoForm = TipoRegistro;
 // Página principal: calendário do mês + painel do dia selecionado, onde tudo é registrado.
 @Component({
   selector: 'app-inicio',
-  imports: [Calendario, CheckItem, Estrelas, RegistroForm, MenuAcoes, FormsModule],
+  imports: [Calendario, CheckItem, Estrelas, RegistroForm, MenuAcoes, FormsModule, RouterLink],
   templateUrl: './inicio.html',
   styleUrl: './inicio.css',
 })
@@ -25,7 +25,7 @@ export class Inicio {
   protected readonly categorias = CATEGORIAS;
   protected readonly times = TIMES;
   protected readonly listaCategorias = LISTA_CATEGORIAS;
-  protected readonly tiposForm: TipoForm[] = ['leitura', 'filme', 'estudo', 'compromisso'];
+  protected readonly tiposForm: TipoForm[] = ['leitura', 'filme', 'album', 'estudo', 'compromisso'];
 
   // mês exibido
   private readonly agora = new Date();
@@ -83,6 +83,10 @@ export class Inicio {
   protected abrirAcademia() {
     this.router.navigate(['/academia'], { queryParams: { dia: this.selecionado() } });
   }
+  // o álbum é editado na página dele, onde ficam as observações de cada música
+  protected abrirAlbum(id: number) {
+    this.router.navigate(['/musicas', id]);
+  }
   protected mudarMes(delta: number) {
     const d = new Date(this.ano(), this.mes() + delta, 1);
     this.ano.set(d.getFullYear());
@@ -110,7 +114,7 @@ export class Inicio {
   });
   protected readonly vazio = computed(() => {
     const d = this.dia();
-    return !d.academia && !d.fotos.length && !d.livros.length && !d.filmes.length && !d.sessoes.length && !d.compromissos.length && !d.jogos.length;
+    return !d.academia && !d.fotos.length && !d.livros.length && !d.filmes.length && !d.albuns.length && !d.sessoes.length && !d.compromissos.length && !d.jogos.length;
   });
   protected selecionar(data: string) {
     this.selecionado.set(data);

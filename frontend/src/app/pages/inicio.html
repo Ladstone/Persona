@@ -188,6 +188,25 @@
             }
           </li>
         }
+        @for (a of dia().albuns; track a.id) {
+          <li [style.--cor]="categorias.album.cor">
+            @if (a.capa) {
+              <img class="capa-album" [src]="a.capa" alt="" />
+            }
+            <div class="conteudo">
+              Escutei <a class="link-album" [routerLink]="['/musicas', a.id]">{{ a.titulo }}</a>
+              @if (a.estrelas) {
+                <app-estrelas class="est" [valor]="a.estrelas" [somenteLeitura]="true" />
+              }
+              @if (a.comentario) {
+                <p class="comentario">{{ a.comentario }}</p>
+              }
+            </div>
+            <div class="acoes">
+              <app-menu-acoes [oque]="a.titulo" (editar)="abrirAlbum(a.id)" (apagar)="store.apagarAlbum(a.id)" />
+            </div>
+          </li>
+        }
         @for (s of dia().sessoes; track s.id) {
           <li [style.--cor]="categorias.estudo.cor">
             @if (editandoEste('estudo', s.id)) {

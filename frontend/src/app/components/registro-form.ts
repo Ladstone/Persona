@@ -1,17 +1,18 @@
 import { Component, OnInit, computed, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CATEGORIAS, Compromisso, Filme, FilmeEncontrado, Livro, LivroEncontrado, PersonaStore, Sessao } from '../persona.store';
+import { AlbumEncontrado, CATEGORIAS, Compromisso, Filme, FilmeEncontrado, Livro, LivroEncontrado, PersonaStore, Sessao } from '../persona.store';
+import { BuscaAlbum } from './busca-album';
 import { BuscaFilme } from './busca-filme';
 import { BuscaLivro } from './busca-livro';
 import { Estrelas } from './estrelas';
 
-export type TipoRegistro = 'leitura' | 'filme' | 'estudo' | 'compromisso';
+export type TipoRegistro = 'leitura' | 'filme' | 'album' | 'estudo' | 'compromisso';
 export type Registro = Livro | Filme | Sessao | Compromisso;
 
 // Formulário para registrar (ou editar, se receber "registro") algo num dia.
 @Component({
   selector: 'app-registro-form',
-  imports: [FormsModule, Estrelas, BuscaFilme, BuscaLivro],
+  imports: [FormsModule, Estrelas, BuscaAlbum, BuscaFilme, BuscaLivro],
   host: { '[style.--cor]': 'cor()' },
   template: `
     <form (ngSubmit)="salvar()">
@@ -43,6 +44,21 @@ export type Registro = Livro | Filme | Sessao | Compromisso;
             <div class="duas cresce">
               <input [(ngModel)]="f.titulo" name="titulo" class="campo" placeholder="Título do livro" aria-label="Título do livro" />
               <input [(ngModel)]="f.autor" name="autor" class="campo" placeholder="Autor (opcional)" aria-label="Autor" />
+            </div>
+          </div>
+          <div class="linha"><span class="muted">Nota</span><app-estrelas [(valor)]="f.estrelas" /></div>
+          <textarea [(ngModel)]="f.comentario" name="comentario" class="campo" rows="2" placeholder="O que achou? (opcional)" aria-label="Comentário"></textarea>
+        }
+        @case ('album') {
+          <!-- só para registrar: depois, o álbum é editado na página dele, com as observações das músicas -->
+          <app-busca-album (escolhido)="escolherAlbum($event)" />
+          <div class="filme-escolhido">
+            @if (f.capa) {
+              <img class="quadrada" [src]="f.capa" alt="" />
+            }
+            <div class="empilhados cresce">
+              <input [ngModel]="f.titulo" (ngModelChange)="mudarAlbum('titulo', $event)" name="titulo" class="campo" placeholder="Título do álbum" aria-label="Título do álbum" />
+              <input [ngModel]="f.artista" (ngModelChange)="mudarAlbum('artista', $event)" name="artista" class="campo" placeholder="Artista" aria-label="Artista" />
             </div>
           </div>
           <div class="linha"><span class="muted">Nota</span><app-estrelas [(valor)]="f.estrelas" /></div>
@@ -96,10 +112,12 @@ export type Registro = Livro | Filme | Sessao | Compromisso;
     .check { font-weight: 600; }
     .check input { width: 18px; height: 18px; accent-color: var(--tinta); }
     .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .empilhados { display: grid; gap: 0.5rem; }
     .minutos { display: flex; align-items: center; gap: 0.4rem; }
     .filme-escolhido { display: flex; gap: 0.5rem; align-items: center; }
     .cresce { flex: 1; }
     .filme-escolhido img { width: 40px; height: 60px; object-fit: cover; border-radius: 0; }
+    .filme-escolhido .quadrada { width: 96px; height: 96px; border: 2px solid var(--tinta); }
     textarea { resize: vertical; }
     .acoes { display: flex; justify-content: flex-end; gap: 0.5rem; }
   `,
@@ -121,6 +139,8 @@ export class RegistroForm implements OnInit {
     ano: null as number | null,
     poster: '',
     tmdb_id: null as number | null,
+    artista: '',
+    deezer_id: null as number | null,
     autor: '',
     capa: '',
     materia: '',
@@ -146,6 +166,14 @@ export class RegistroForm implements OnInit {
     Object.assign(this.f, { titulo: l.titulo, autor: l.autor, ano: l.ano, capa: l.capa });
   }
 
+  protected escolherAlbum(a: AlbumEncontrado) {
+    Object.assign(this.f, { titulo: a.titulo, artista: a.artista, capa: a.capa, deezer_id: a.deezer_id });
+  }
+  // mudou o nome à mão: já não é o álbum escolhido na busca, e o backend procura a capa do novo
+  protected mudarAlbum(campo: 'titulo' | 'artista', valor: string) {
+    Object.assign(this.f, { [campo]: valor, capa: '', deezer_id: null });
+  }
+
   protected salvar() {
     const v = this.f;
     const id = this.registro()?.id;
@@ -164,6 +192,19 @@ export class RegistroForm implements OnInit {
         const capa = antes && v.titulo !== antes.titulo && v.capa === antes.capa ? '' : v.capa;
         const livro = { data, titulo: v.titulo, autor: v.autor, ano: v.ano, estrelas: v.estrelas, comentario: v.comentario, capa };
         id ? this.store.atualizarLivro(id, livro) : this.store.registrarLivro(livro);
+        break;
+      }
+      case 'album': {
+        if (!v.titulo.trim()) return;
+        this.store.registrarAlbum({
+          data,
+          titulo: v.titulo.trim(),
+          artista: v.artista.trim(),
+          capa: v.capa,
+          deezer_id: v.deezer_id,
+          estrelas: v.estrelas,
+          comentario: v.comentario,
+        });
         break;
       }
       case 'estudo': {
