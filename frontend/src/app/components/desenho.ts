@@ -1,10 +1,10 @@
 import { Component, ElementRef, computed, input, model, signal, viewChild } from '@angular/core';
 import { Malha, Tinta, Traco } from '../persona.store';
 import { enderecoFoto } from '../servidor';
+import { Ponto, cortar, suavizar, tocaTraco } from '../tracos';
 
 type Ferramenta = 'caneta' | 'marca' | 'borracha' | 'mao';
 type ModoBorracha = 'traco' | 'pixel';
-type Ponto = [number, number];
 
 export const MALHAS: { id: Malha; nome: string }[] = [
   { id: 'pontos', nome: 'Pontinhos' },
@@ -561,66 +561,4 @@ export class Desenho {
     const tinta = TINTAS.find((c) => c.id === t.cor) ?? TINTAS[0];
     return { d: suavizar(t.pts), cor: this.fundo() ? tinta.fixa : tinta.tema, larg: t.larg, op: t.op };
   }
-}
-
-// curva passando pelos pontos médios: o traço fica liso em vez de quebrado
-function suavizar(pts: Ponto[]) {
-  if (pts.length === 1) return `M${pts[0][0]} ${pts[0][1]}l0.01 0`;
-  let d = `M${pts[0][0]} ${pts[0][1]}`;
-  for (let i = 1; i < pts.length - 1; i++) {
-    const [x, y] = pts[i];
-    const [nx, ny] = pts[i + 1];
-    d += `Q${x} ${y} ${(x + nx) / 2} ${(y + ny) / 2}`;
-  }
-  const [lx, ly] = pts[pts.length - 1];
-  return d + `L${lx} ${ly}`;
-}
-
-function distPontoSegmento([px, py]: Ponto, [ax, ay]: Ponto, [bx, by]: Ponto) {
-  const dx = bx - ax;
-  const dy = by - ay;
-  const l = dx * dx + dy * dy;
-  const t = l ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)) : 0;
-  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
-}
-function cruzam(a: Ponto, b: Ponto, c: Ponto, d: Ponto) {
-  const lado = (p: Ponto, q: Ponto, r: Ponto) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
-  return lado(a, b, c) !== lado(a, b, d) && lado(c, d, a) !== lado(c, d, b);
-}
-function distSegmentos(a: Ponto, b: Ponto, c: Ponto, d: Ponto) {
-  if (cruzam(a, b, c, d)) return 0;
-  return Math.min(distPontoSegmento(a, c, d), distPontoSegmento(b, c, d), distPontoSegmento(c, a, b), distPontoSegmento(d, a, b));
-}
-function tocaTraco(t: Traco, a: Ponto, b: Ponto, alcance: number) {
-  if (t.pts.length === 1) return distPontoSegmento(t.pts[0], a, b) < alcance;
-  for (let i = 1; i < t.pts.length; i++) if (distSegmentos(t.pts[i - 1], t.pts[i], a, b) < alcance) return true;
-  return false;
-}
-// borracha por pixel: tira só os pedaços do traço que a borracha cobriu; o que sobra vira traços separados
-function cortar(t: Traco, a: Ponto, b: Ponto, alcance: number): Traco[] {
-  // perto da borracha, os pontos ficam mais juntos para o corte sair no lugar certo
-  const passo = Math.max(2, alcance / 3);
-  const pts: Ponto[] = [t.pts[0]];
-  for (let i = 1; i < t.pts.length; i++) {
-    const p = t.pts[i - 1];
-    const q = t.pts[i];
-    const n = distSegmentos(p, q, a, b) < alcance + passo ? Math.floor(Math.hypot(q[0] - p[0], q[1] - p[1]) / passo) : 0;
-    for (let k = 1; k <= n; k++) {
-      const f = k / (n + 1);
-      pts.push([Math.round(p[0] + (q[0] - p[0]) * f), Math.round(p[1] + (q[1] - p[1]) * f)]);
-    }
-    pts.push(q);
-  }
-  const pedacos: Traco[] = [];
-  let atual: Ponto[] = [];
-  const fechar = () => {
-    if (atual.length > 1 || (atual.length === 1 && t.pts.length === 1)) pedacos.push({ ...t, pts: atual });
-    atual = [];
-  };
-  for (const p of pts) {
-    if (distPontoSegmento(p, a, b) < alcance) fechar();
-    else atual.push(p);
-  }
-  fechar();
-  return pedacos;
 }
