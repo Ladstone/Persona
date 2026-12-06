@@ -208,7 +208,7 @@ await ate(`!document.querySelector('.lembrete')`, 10);
 await espera(1000);
 conferir('os dados voltam', (await ler('livros'))[0]?.titulo === 'O Hobbit' && (await ler('albuns')).length === 1);
 
-// esperados: fonte sem resposta, arquivo de cópia que ainda não existe (OS-PLUG-FILE-0008) e a desistência de compartilhar
-const estranhos = avisos.filter((a) => !/Jogos:|Sem capa|OS-PLUG-FILE-0008|Share canceled/.test(a));
+// esperados: endereço não encontrado (o modo avião do começo), fonte sem resposta, arquivo de cópia que ainda não existe (OS-PLUG-FILE-0008) e a desistência de compartilhar
+const estranhos = avisos.filter((a) => !/Jogos:|Sem capa|OS-PLUG-FILE-0008|Share canceled|UnknownHostException/.test(a));
 conferir('sem erros na página', !estranhos.length, estranhos.slice(0, 5).join(' | ').slice(0, 800));
 encerrar();
