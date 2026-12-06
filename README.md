@@ -46,8 +46,20 @@ npx ng serve --configuration celular --port 4300
 - **Buscas e jogos:** o próprio app pede às fontes. No Android, pela parte nativa (Capacitor); no navegador, pelo repasse do `ng serve` (`/externo` no `proxy.conf.json`).
   Uma vez por dia ele atualiza os jogos e procura as capas que faltaram.
 
-Começa vazio: não usa os dados do backend.
+Começa vazio. Para levar os dados e as fotos do computador: `.venv\Scripts\python -m app.exportar` (na pasta `backend`)
+gera um `.zip` na Área de Trabalho, que abre no celular em Mais > Backup > Abrir cópia.
 Mudou uma rota em `backend/app/api.py`? Mude também em `local/servidor-local.ts`.
+
+### App Android (APK)
+O projeto fica em `frontend/android` (Capacitor) e quem monta é o GitHub (`.github/workflows/android.yml`):
+- enviar o ramo `teste-android` monta o app e testa num Android emulado (`frontend/testes/android.mjs`);
+- enviar uma etiqueta `v1.0`, `v1.1`... testa, assina e publica o `persona.apk` em Releases.
+
+**Chave de assinatura:** fica nos segredos `PERSONA_CHAVE` (o arquivo `.p12` em base64) e `PERSONA_CHAVE_SENHA`, nunca no repositório.
+Guarde uma cópia: com outra chave, o Android não atualiza o app, só instala de novo do zero.
+
+**Conta Google:** se o backup do Android estiver ligado, ele leva os dados (sem as fotos) para a conta Google.
+Num celular novo, o app pergunta se é para trazer de volta.
 
 ## Configuração (backend/.env)
 Copie `backend/.env.example` para `backend/.env`:
