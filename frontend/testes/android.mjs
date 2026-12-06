@@ -85,12 +85,22 @@ const ler = (tabela) => js(`new Promise((ok) => { const q = indexedDB.open('pers
 const abrir = async () => { shell(`am start -W -n ${APP}/.MainActivity`); await ligar(); };
 const naFrente = () => shell('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"');
 
+// O modo avião demora um tempo variável: espera a rede cair ou voltar de fato (com os endereços sendo encontrados).
+async function internet(ligar) {
+  shell(`cmd connectivity airplane-mode ${ligar ? 'disable' : 'enable'}`);
+  for (let i = 0; i < 90; i++, await espera(1000)) {
+    const semRede = /Active default network: none/.test(shell('dumpsys connectivity | grep -m1 "Active default network"'));
+    const achaEndereco = shell('ping -c 1 -W 1 api.deezer.com 2>&1 || true').startsWith('PING');
+    if (ligar ? !semRede && achaEndereco : semRede && !achaEndereco) return;
+  }
+  throw new Error(`A internet do emulador não ${ligar ? 'voltou' : 'desligou'}`);
+}
+
 // ---------- roteiro ----------
 tentar(() => adb('uninstall', APP));
 adb('install', apk);
 shell('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard');
-shell('cmd connectivity airplane-mode enable');
-await espera(3000);
+await internet(false);
 await abrir();
 conferir('abre sem internet', true, `Android ${shell('getprop ro.build.version.release')}, navegador ${(await js('navigator.userAgent')).match(/Chrome\/(\d+)/)?.[1]}`);
 conferir('reconhece que está no Android', await js('Capacitor.isNativePlatform()'));
@@ -102,7 +112,7 @@ tela('1-inicio');
 // aberto em modo avião, a internet volta depois: os jogos têm de chegar sozinhos, sem abrir o app de novo
 await espera(5000);
 conferir('sem internet não há jogos', (await ler('jogos')).length === 0, `o navegador acha que está ${(await js('navigator.onLine')) ? 'com' : 'sem'} internet`);
-shell('cmd connectivity airplane-mode disable');
+await internet(true);
 const temJogos = await ate(`document.querySelector('app-calendario button[aria-label*="Jogos"]')`, 150);
 conferir('jogos chegam quando a internet volta', temJogos, `${(await ler('jogos')).length} jogos guardados`);
 if (!temJogos) {
