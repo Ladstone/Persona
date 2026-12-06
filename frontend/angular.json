@@ -75,6 +75,15 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "celular": {
+              "fileReplacements": [
+                {
+                  "replace": "src/app/servidor.ts",
+                  "with": "src/app/servidor.celular.ts"
+                }
+              ],
+              "serviceWorker": false
             }
           },
           "defaultConfiguration": "production"
@@ -87,6 +96,9 @@
             },
             "development": {
               "buildTarget": "frontend:build:development"
+            },
+            "celular": {
+              "buildTarget": "frontend:build:development,celular"
             }
           },
           "defaultConfiguration": "development",
