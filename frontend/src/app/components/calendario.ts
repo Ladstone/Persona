@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, model } from '@angular/core';
 import { CATEGORIAS, Categoria, PersonaStore, iso } from '../persona.store';
+import { enderecoFoto } from '../servidor';
 
 @Component({
   selector: 'app-calendario',
@@ -88,7 +89,7 @@ export class Calendario {
 
   // um clarão leve no alto da foto ajuda o número preto a aparecer
   protected fundoFoto(url: string) {
-    return `linear-gradient(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 45%), url("${url}")`;
+    return `linear-gradient(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 45%), url("${enderecoFoto(url)}")`;
   }
   protected readonly dias = computed(() => {
     const primeiro = new Date(this.ano(), this.mes(), 1);

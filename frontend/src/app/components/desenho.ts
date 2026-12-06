@@ -1,5 +1,6 @@
 import { Component, ElementRef, computed, input, model, signal, viewChild } from '@angular/core';
 import { Malha, Tinta, Traco } from '../persona.store';
+import { enderecoFoto } from '../servidor';
 
 type Ferramenta = 'caneta' | 'marca' | 'borracha' | 'mao';
 type ModoBorracha = 'traco' | 'pixel';
@@ -159,7 +160,7 @@ const ZOOM_MAX = 8;
         <rect x="0" y="0" [attr.width]="largura()" [attr.height]="altura()" [attr.fill]="'url(#' + idMalha + ')'" />
       }
       @if (fundo()) {
-        <image [attr.href]="fundo()" x="0" y="0" [attr.width]="largura()" [attr.height]="altura()" preserveAspectRatio="xMidYMid slice" />
+        <image [attr.href]="enderecoFoto(fundo())" x="0" y="0" [attr.width]="largura()" [attr.height]="altura()" preserveAspectRatio="xMidYMid slice" />
       }
       @for (t of caminhos(); track $index) {
         <path [attr.d]="t.d" [attr.stroke]="t.cor" [attr.stroke-width]="t.larg" [attr.stroke-opacity]="t.op" />
@@ -288,6 +289,7 @@ export class Desenho {
   readonly largura = input(800);
   readonly altura = input(400);
   readonly fundo = input(''); // imagem por baixo do desenho
+  protected readonly enderecoFoto = enderecoFoto;
   readonly editavel = input(false);
   readonly ferramentasEmbaixo = input(false); // tela cheia
   readonly rotulo = input('Desenho');

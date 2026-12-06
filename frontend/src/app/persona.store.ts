@@ -1,8 +1,9 @@
-// Estado do app, carregado da API (FastAPI) e mantido em signals.
+// Estado do app, carregado da API e mantido em signals. Quem responde à API é o backend ou, no celular, o próprio app (servidor.ts).
 // Tudo que acontece num dia é um registro com data; o calendário da página inicial lê daqui.
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { avisoSemDados } from './servidor';
 
 export function iso(d: Date): string {
   const x = new Date(d);
@@ -302,7 +303,7 @@ export class PersonaStore {
       this.erro.set(null);
       this.carregarJogos();
     } catch {
-      this.erro.set('Não foi possível carregar seus dados. Verifique se o servidor está rodando e recarregue a página.');
+      this.erro.set(avisoSemDados);
     } finally {
       this.carregando.set(false);
     }

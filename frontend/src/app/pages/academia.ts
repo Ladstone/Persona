@@ -2,6 +2,7 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { reduzirImagem } from '../imagem';
 import { PersonaStore, Treino, iso } from '../persona.store';
+import { enderecoFoto } from '../servidor';
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const SEMANA_LONGA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
@@ -94,7 +95,7 @@ const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho'
 
           @if (d.treino && !editando()) {
             @if (d.treino.foto) {
-              <img class="foto-grande" [src]="d.treino.foto" alt="Foto do treino" />
+              <img class="foto-grande" [src]="enderecoFoto(d.treino.foto)" alt="Foto do treino" />
             }
             <div class="ver">
               <h3>{{ d.treino.titulo || 'Treino' }}</h3>
@@ -134,7 +135,7 @@ const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho'
                 <input #arquivo type="file" accept="image/*" hidden (change)="escolherFoto(arquivo)" />
                 @if (foto()) {
                   <div class="foto-escolhida">
-                    <img class="mini" [src]="foto()" alt="Foto escolhida" />
+                    <img class="mini" [src]="enderecoFoto(foto())" alt="Foto escolhida" />
                     <button type="button" class="btn" (click)="arquivo.click()">Trocar</button>
                     <button type="button" class="btn" (click)="foto.set('')">Tirar foto</button>
                   </div>
@@ -309,10 +310,11 @@ export class Academia {
     return (e.target as HTMLInputElement | HTMLTextAreaElement).value;
   }
   // a foto cobre o quadradinho; a sombra deixa o número e o título legíveis por cima
+  protected readonly enderecoFoto = enderecoFoto;
   protected fundoFoto(url: string) {
     return this.largo()
-      ? `linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.05) 40%, rgba(0, 0, 0, 0.7)), url("${url}")`
-      : `linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)), url("${url}")`;
+      ? `linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.05) 40%, rgba(0, 0, 0, 0.7)), url("${enderecoFoto(url)}")`
+      : `linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)), url("${enderecoFoto(url)}")`;
   }
   protected rotuloDia(d: number, t: Treino | undefined) {
     return `Dia ${d}` + (t ? `: ${t.titulo || 'treino registrado'}` : '');

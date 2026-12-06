@@ -9,6 +9,7 @@ import { MenuAcoes } from '../components/menu-acoes';
 import { reduzirImagem } from '../imagem';
 import { FormsModule } from '@angular/forms';
 import { Frequencia, Jogo, TIMES, proximaOcorrencia } from '../persona.store';
+import { enderecoFoto } from '../servidor';
 
 type TipoForm = TipoRegistro;
 
@@ -24,6 +25,7 @@ export class Inicio {
   private readonly router = inject(Router);
   protected readonly categorias = CATEGORIAS;
   protected readonly times = TIMES;
+  protected readonly enderecoFoto = enderecoFoto;
   protected readonly listaCategorias = LISTA_CATEGORIAS;
   protected readonly tiposForm: TipoForm[] = ['leitura', 'filme', 'album', 'estudo', 'compromisso'];
 

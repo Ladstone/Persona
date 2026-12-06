@@ -71,7 +71,7 @@
     @if (carrossel(); as c) {
       <!-- carrossel: a foto à vista aqui é a que aparece no quadradinho do calendário -->
       <figure class="foto-dia" role="group" aria-roledescription="carrossel" aria-label="Fotos do dia" (pointerdown)="inicioToque($event)" (pointerup)="fimToque($event)">
-        <img [src]="c.atual.foto" [alt]="'Foto ' + (c.i + 1) + ' de ' + c.n" draggable="false" />
+        <img [src]="enderecoFoto(c.atual.foto)" [alt]="'Foto ' + (c.i + 1) + ' de ' + c.n" draggable="false" />
         @if (c.n > 1) {
           <button type="button" class="seta-foto anterior" aria-label="Foto anterior" (click)="virarFoto(-1)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
