@@ -32,6 +32,16 @@ npx ng serve
 ```
 Requer Node 24.15+ (ou 22.22+).
 
+## Versão do celular (sem servidor)
+O mesmo app, com os dados e as fotos guardados no próprio aparelho (IndexedDB). Em vez de ir para o backend,
+os pedidos a `/api` são respondidos por `frontend/src/app/local/`.
+```bash
+cd frontend
+npx ng serve --configuration celular --port 4300
+```
+Começa vazio: não usa os dados do backend. As buscas e os jogos ainda não funcionam nessa versão.
+Mudou uma rota em `backend/app/api.py`? Mude também em `local/servidor-local.ts`.
+
 ## Configuração (backend/.env)
 Copie `backend/.env.example` para `backend/.env`:
 - `TMDB_TOKEN`: ativa a busca de filmes (TMDB). Sem ele, o filme é digitado à mão.
