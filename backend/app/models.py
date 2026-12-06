@@ -9,8 +9,14 @@ from sqlmodel import Field, SQLModel
 Frequencia = Literal["diario", "semanal"]
 
 
-# ---------- academia: só "fui" ----------
-class Academia(SQLModel, table=True):
+# ---------- academia: um treino por dia, com título, descrição e foto (tudo opcional) ----------
+class Treino(SQLModel):
+    titulo: str = Field(default="", max_length=200)
+    descricao: str = Field(default="", max_length=5000)
+    foto: str = ""  # /api/imagens/<nome>
+
+
+class Academia(Treino, table=True):
     data: date = Field(primary_key=True)
 
 
@@ -255,7 +261,7 @@ class Sincronizacao(SQLModel, table=True):
 
 # ---------- tudo de uma vez ----------
 class Estado(SQLModel):
-    academia: list[date]
+    academia: list[Academia]
     livros: list[Livro]
     filmes: list[Filme]
     materias: list[str]

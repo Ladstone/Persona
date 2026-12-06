@@ -30,9 +30,9 @@ def test_estado_vazio(client):
 
 
 def test_academia_marca_e_desmarca(client):
-    assert client.put("/api/academia/2026-12-01").status_code == 204
+    assert client.put("/api/academia/2026-12-01").status_code == 200
     client.put("/api/academia/2026-12-01")  # repetir não duplica
-    assert client.get("/api/estado").json()["academia"] == ["2026-12-01"]
+    assert client.get("/api/estado").json()["academia"] == [{"data": "2026-12-01", "titulo": "", "descricao": "", "foto": ""}]
     assert client.delete("/api/academia/2026-12-01").status_code == 204
     assert client.get("/api/estado").json()["academia"] == []
 

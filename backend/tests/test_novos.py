@@ -1,4 +1,6 @@
 import json
+import os
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -232,3 +234,50 @@ def test_malha_do_desenho(client):  # noqa: F811
     assert nota["blocos"][0]["malha"] == "chines"
     r = client.patch(f"/api/notas/{nota['id']}", json={"blocos": [{"tipo": "desenho", "malha": "xadrez", "tracos": []}]})
     assert r.status_code == 422
+
+
+def test_treino_com_titulo_descricao_e_foto(client, monkeypatch):  # noqa: F811
+    from app import api
+    from app.api import limpar_imagens_soltas, pasta_imagens
+    from app.db import get_session
+    from app.main import app
+
+    # a limpeza abre o banco por conta própria: aponta para o banco deste teste
+    monkeypatch.setattr(api, "engine", next(app.dependency_overrides[get_session]()).get_bind())
+
+    url = client.post("/api/imagens", json={"dados": PNG_1PX}).json()["url"]
+    r = client.put("/api/academia/2026-12-04", json={"titulo": "Treino B", "descricao": "Remada 25 kg", "foto": url})
+    assert r.status_code == 200 and r.json()["titulo"] == "Treino B"
+    assert client.get("/api/estado").json()["academia"] == [{"data": "2026-12-04", "titulo": "Treino B", "descricao": "Remada 25 kg", "foto": url}]
+
+    # a foto de um treino não é apagada pela limpeza de imagens soltas
+    nome = url.rsplit("/", 1)[-1]
+    antigo = time.time() - 3 * 24 * 3600
+    os.utime(pasta_imagens() / nome, (antigo, antigo))
+    limpar_imagens_soltas()
+    assert (pasta_imagens() / nome).exists()
+
+    # editar sem a foto apaga o arquivo; apagar o treino apaga a foto nova
+    client.put("/api/academia/2026-12-04", json={"titulo": "Treino B", "descricao": ""})
+    assert not (pasta_imagens() / nome).exists()
+    url2 = client.post("/api/imagens", json={"dados": PNG_1PX}).json()["url"]
+    client.put("/api/academia/2026-12-04", json={"foto": url2})
+    client.delete("/api/academia/2026-12-04")
+    assert not (pasta_imagens() / url2.rsplit("/", 1)[-1]).exists()
+    assert client.get("/api/estado").json()["academia"] == []
+
+
+def test_migracao_da_academia_antiga(tmp_path, monkeypatch):
+    from sqlalchemy import create_engine, text
+
+    from app import db
+
+    antigo = create_engine(f"sqlite:///{tmp_path / 'antigo.db'}")
+    with antigo.begin() as con:
+        con.execute(text("CREATE TABLE academia (data DATE PRIMARY KEY)"))
+        con.execute(text("INSERT INTO academia VALUES ('2026-11-30'), ('2026-12-01')"))
+    monkeypatch.setattr(db, "engine", antigo)
+    db.init_db()
+    with antigo.begin() as con:
+        linhas = con.execute(text("SELECT data, titulo, descricao, foto FROM academia ORDER BY data")).all()
+    assert [tuple(l) for l in linhas] == [("2026-11-30", "", "", ""), ("2026-12-01", "", "", "")]

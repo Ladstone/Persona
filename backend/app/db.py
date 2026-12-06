@@ -36,6 +36,12 @@ def _migrar() -> None:
                 )
             )
 
+        # o dia de academia ganhou título, descrição e foto; os dias já marcados ficam sem eles
+        colunas = {linha[1] for linha in con.execute(text("PRAGMA table_info(academia)"))}
+        for coluna in ("titulo", "descricao", "foto"):
+            if coluna not in colunas:
+                con.execute(text(f"ALTER TABLE academia ADD COLUMN {coluna} VARCHAR NOT NULL DEFAULT ''"))
+
         # livros deixaram de ter páginas e status: cada livro é um registro com a data em que terminou
         colunas = {linha[1] for linha in con.execute(text("PRAGMA table_info(livro)"))}
         if "status" not in colunas:

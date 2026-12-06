@@ -24,6 +24,7 @@ from app.models import (
     CompromissoBase,
     Estado,
     ImagemEnviar,
+    Treino,
     Filme,
     FilmeAtualizar,
     FilmeBase,
@@ -99,7 +100,7 @@ def _itens_com_feitos(db: Session) -> list[ItemChecklistLer]:
 @router.get("/estado", response_model=Estado)
 def estado(db: SessaoDB):
     return Estado(
-        academia=[a.data for a in db.exec(select(Academia))],
+        academia=db.exec(select(Academia)).all(),
         livros=db.exec(select(Livro)).all(),
         filmes=db.exec(select(Filme)).all(),
         materias=[m.nome for m in db.exec(select(Materia).order_by(Materia.id))],
@@ -140,15 +141,23 @@ def buscar_filmes(q: str):
 
 
 # ---------- academia ----------
-@router.put("/academia/{data}", status_code=204)
-def marcar_academia(data: date, db: SessaoDB):
-    if db.get(Academia, data) is None:
-        _salvar(db, Academia(data=data))
+@router.put("/academia/{data}", response_model=Academia)
+def salvar_treino(data: date, db: SessaoDB, treino: Treino | None = None):
+    """Registra (ou atualiza) o treino do dia. Sem corpo, só marca que foi."""
+    treino = treino or Treino()
+    atual = db.get(Academia, data)
+    if atual is None:
+        atual = Academia(data=data)
+    elif atual.foto != treino.foto:
+        _apagar_imagens(_imagens_de([{"imagem": atual.foto}]))  # trocou ou tirou a foto: a antiga sai do disco
+    atual.sqlmodel_update(treino.model_dump())
+    return _salvar(db, atual)
 
 
 @router.delete("/academia/{data}", status_code=204)
 def desmarcar_academia(data: date, db: SessaoDB):
     if (a := db.get(Academia, data)) is not None:
+        _apagar_imagens(_imagens_de([{"imagem": a.foto}]))
         db.delete(a)
         db.commit()
 
@@ -387,9 +396,10 @@ def ler_imagem(nome: str):
 
 
 def limpar_imagens_soltas() -> None:
-    """Apaga imagens enviadas há mais de um dia que nenhuma nota usa (ex.: nota descartada antes de salvar)."""
+    """Apaga imagens enviadas há mais de um dia que nenhuma nota nem treino usa (ex.: nota descartada antes de salvar)."""
     with Session(engine) as db:
         usadas = set().union(*(_imagens_de(n.blocos) for n in db.exec(select(Nota)).all()))
+        usadas |= _imagens_de([{"imagem": a.foto} for a in db.exec(select(Academia)).all()])
     limite = time.time() - 24 * 3600
     for arquivo in pasta_imagens().iterdir():
         if NOME_IMAGEM.match(arquivo.name) and arquivo.name not in usadas and arquivo.stat().st_mtime < limite:
