@@ -54,7 +54,7 @@ async function ligar() {
         const m = JSON.parse(data);
         if (m.id) { pendentes.get(m.id)?.(m); pendentes.delete(m.id); }
         if (m.method === 'Runtime.exceptionThrown') avisos.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
-        if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(m.params.type)) avisos.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
+        if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(m.params.type)) avisos.push(m.params.args.map(texto).join(' '));
       };
       await cdp('Runtime.enable');
       await ate('document.querySelector("main") && !document.querySelector(".carregando")', 30);
@@ -63,6 +63,8 @@ async function ligar() {
   }
   throw new Error('O app não abriu');
 }
+// objetos aparecem com o conteúdo, não como "Object"
+const texto = (a) => a.value ?? (a.subtype === 'error' || !a.preview ? a.description : JSON.stringify(Object.fromEntries(a.preview.properties.map((p) => [p.name, p.value]))));
 const cdp = (method, params = {}) => new Promise((ok) => { pendentes.set(++n, ok); ws.send(JSON.stringify({ id: n, method, params })); });
 async function js(expressao) {
   const { result } = await cdp('Runtime.evaluate', { expression: expressao, awaitPromise: true, returnByValue: true });
@@ -92,7 +94,25 @@ conferir('nada passa da largura da tela', await js('document.documentElement.scr
 tela('1-inicio');
 
 // internet pela parte nativa
-conferir('jogos dos Nets', await ate(`document.querySelector('app-calendario button[aria-label*="Jogos"]')`, 90), `${(await ler('jogos')).length} jogos guardados`);
+const temJogos = await ate(`document.querySelector('app-calendario button[aria-label*="Jogos"]')`, 90);
+conferir('jogos dos Nets', temJogos, `${(await ler('jogos')).length} jogos guardados`);
+if (!temJogos) {
+  // por que não vieram: o que o app anotou e o que cada fonte responde agora, pelo mesmo caminho
+  const fontes = {
+    espn: 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/bkn/schedule?seasontype=2',
+    thesportsdb: 'https://www.thesportsdb.com/api/v1/json/123/eventslast.php?id=134735',
+  };
+  console.log('avisos:', avisos.slice(0, 10).join(' | '));
+  resultados.push(`      online agora: ${await js('navigator.onLine')}; tentou em: ${await js(`localStorage.getItem('persona-tentou-atualizar-em')`)}; avisos: ${avisos.filter((a) => a.includes('Jogos')).join(' | ').slice(0, 500) || 'nenhum'}`);
+  for (const [fonte, url] of Object.entries(fontes)) {
+    resultados.push(`      ${fonte}: ${await js(`(async () => { const t = Date.now(); try { const r = await Capacitor.Plugins.CapacitorHttp.get({ url: ${JSON.stringify(url)}, headers: { 'User-Agent': 'persona-app', Accept: 'application/json' }, responseType: 'json', connectTimeout: 60000, readTimeout: 60000 }); return r.status + ', ' + typeof r.data + ', ' + (r.data?.events?.length ?? JSON.stringify(r.data).slice(0, 150)) + ' jogos, ' + (Date.now() - t) + ' ms'; } catch (e) { return 'falhou: ' + (e.message ?? e) + ', ' + (Date.now() - t) + ' ms'; } })()`)}`);
+  }
+  await js(`localStorage.removeItem('persona-tentou-atualizar-em'); localStorage.removeItem('persona-atualizado-em'); location.reload()`).catch(() => {});
+  await espera(3000);
+  await ligar();
+  const depois = await ate(`document.querySelector('app-calendario button[aria-label*="Jogos"]')`, 60);
+  resultados.push(`      abrindo de novo: ${depois ? 'vieram' : 'não vieram'}, ${(await ler('jogos')).length} jogos`);
+}
 await ir('/mais');
 await clicar('Músicas');
 await espera(700);
