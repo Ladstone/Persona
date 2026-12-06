@@ -383,3 +383,33 @@ def test_album_sem_internet_e_busca_depois(client, monkeypatch):
     assert a["capa"] == CAPA and len(a["faixas"]) == 2  # o do mesmo artista, e não o single de outro
     # título que não bate com nenhum resultado não pega a capa de outro disco
     assert client.post("/api/albuns", json={"data": "2026-12-05", "titulo": "Demo da banda"}).json()["capa"] == ""
+
+
+# ---------- levar os dados para o celular ----------
+def test_exportar_para_o_celular(client, tmp_path):
+    import json
+    import zipfile
+
+    from app.db import get_session
+    from app.exportar import exportar
+    from app.main import app
+
+    url = client.post("/api/imagens", json={"dados": PNG_1PX}).json()["url"]
+    client.post("/api/imagens", json={"dados": PNG_1PX})  # sem uso: não vai
+    client.post("/api/fotos-do-dia", json={"data": "2026-12-01", "foto": url})
+    client.post("/api/materias", json={"nome": "Cálculo"})
+    item = client.post("/api/checklist", json={"titulo": "Água"}).json()["id"]
+    escondido = client.post("/api/checklist", json={"titulo": "Antigo"}).json()["id"]
+    for d in ("2026-12-02", "2026-12-01"):
+        client.put(f"/api/checklist/{item}/marcacoes/{d}")
+    client.put(f"/api/checklist/{escondido}/marcacoes/2026-11-01")
+    client.delete(f"/api/checklist/{escondido}")
+
+    db = next(app.dependency_overrides[get_session]())
+    assert exportar(db, tmp_path / "c.zip") == (4, 1)
+    with zipfile.ZipFile(tmp_path / "c.zip") as z:
+        assert sorted(z.namelist()) == [f"fotos/{url.rsplit('/', 1)[-1]}", "persona.json"]
+        conteudo = json.loads(z.read("persona.json"))
+    assert (conteudo["formato"], conteudo["versao"]) == ("persona", 1)
+    assert conteudo["dados"]["materias"] == [{"id": 1, "nome": "Cálculo"}]
+    assert [(i["ativo"], i["feitos"]) for i in conteudo["dados"]["itens"]] == [(True, ["2026-12-01", "2026-12-02"]), (False, ["2026-11-01"])]
