@@ -158,3 +158,77 @@ def test_migracao_de_livros_antigos(tmp_path, monkeypatch):
     with antigo.begin() as con:
         assert con.execute(text("SELECT data, titulo, estrelas, comentario FROM livro")).one() == ("2026-11-20", "Duna", 5, "Ótimo")
         assert not con.execute(text("SELECT 1 FROM sqlite_master WHERE name='leitura'")).first()
+
+
+PNG_1PX = (
+    "data:image/png;base64,"
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+)
+
+
+def test_nota_com_blocos_e_imagem(client):  # noqa: F811
+    from app.api import pasta_imagens
+
+    url = client.post("/api/imagens", json={"dados": PNG_1PX}).json()["url"]
+    nome = url.rsplit("/", 1)[-1]
+    r = client.get(url)
+    assert r.status_code == 200 and r.content.startswith(b"\x89PNG")
+
+    blocos = [
+        {"tipo": "texto", "texto": "Circulei o que cai na prova."},
+        {"tipo": "imagem", "imagem": url, "proporcao": 0.75, "legenda": "quadro",
+         "tracos": [{"pts": [[10, 10], [200, 120]], "cor": "vermelho", "larg": 4}]},
+        {"tipo": "desenho", "tracos": [{"pts": [[1, 2]], "cor": "rosa", "larg": 22, "op": 0.55}]},
+    ]
+    nota = client.post("/api/notas", json={"titulo": "Aula", "conteudo": "Circulei", "tags": [], "data": "2026-12-05", "blocos": blocos}).json()
+    assert [b["tipo"] for b in nota["blocos"]] == ["texto", "imagem", "desenho"]
+    assert nota["blocos"][1]["tracos"][0]["cor"] == "vermelho"
+    assert any(n["id"] == nota["id"] for n in client.get("/api/estado").json()["notas"])
+
+    # tirar a imagem da nota apaga o arquivo
+    client.patch(f"/api/notas/{nota['id']}", json={"blocos": [blocos[0]]})
+    assert not (pasta_imagens() / nome).exists()
+    assert client.get(url).status_code == 404
+
+    # apagar a nota apaga as imagens dela
+    url2 = client.post("/api/imagens", json={"dados": PNG_1PX}).json()["url"]
+    client.patch(f"/api/notas/{nota['id']}", json={"blocos": [{"tipo": "imagem", "imagem": url2}]})
+    client.delete(f"/api/notas/{nota['id']}")
+    assert not (pasta_imagens() / url2.rsplit("/", 1)[-1]).exists()
+
+
+def test_imagem_invalida_e_nome_estranho(client):  # noqa: F811
+    assert client.post("/api/imagens", json={"dados": "data:text/html;base64,PGI+"}).status_code == 422
+    assert client.post("/api/imagens", json={"dados": "data:image/png;base64,###"}).status_code == 422
+    assert client.get("/api/imagens/..%2Fpersona.db").status_code == 404
+    assert client.get("/api/imagens/abc.png").status_code == 404
+    assert client.post("/api/notas", json={"titulo": "x", "data": "2026-12-05", "blocos": [{"tipo": "video"}]}).status_code == 422
+    traco_ruim = {"tipo": "desenho", "tracos": [{"pts": [[0, 0]], "cor": "verde"}]}
+    assert client.post("/api/notas", json={"titulo": "x", "data": "2026-12-05", "blocos": [traco_ruim]}).status_code == 422
+
+
+def test_migracao_de_notas_antigas(tmp_path, monkeypatch):
+    from sqlalchemy import create_engine, text
+
+    from app import db
+
+    antigo = create_engine(f"sqlite:///{tmp_path / 'antigo.db'}")
+    with antigo.begin() as con:
+        con.execute(text("CREATE TABLE nota (id INTEGER PRIMARY KEY, titulo VARCHAR, conteudo VARCHAR, tags JSON, data DATE)"))
+        con.execute(text("""INSERT INTO nota VALUES (1, 'Treino', 'Supino 4x10', '["academia"]', '2026-11-01'), (2, 'Vazia', '', '[]', '2026-11-02')"""))
+    monkeypatch.setattr(db, "engine", antigo)
+    db.init_db()
+    with antigo.begin() as con:
+        linhas = dict(con.execute(text("SELECT id, blocos FROM nota")).all())
+    assert json.loads(linhas[1]) == [{"tipo": "texto", "texto": "Supino 4x10"}]
+    assert json.loads(linhas[2]) == []
+
+
+def test_malha_do_desenho(client):  # noqa: F811
+    blocos = [{"tipo": "desenho", "malha": "partitura", "tracos": []}, {"tipo": "desenho", "tracos": []}]
+    nota = client.post("/api/notas", json={"titulo": "Música", "tags": [], "data": "2026-12-05", "blocos": blocos}).json()
+    assert [b["malha"] for b in nota["blocos"]] == ["partitura", "pontos"]  # sem malha: pontinhos, como antes
+    nota = client.patch(f"/api/notas/{nota['id']}", json={"blocos": [{"tipo": "desenho", "malha": "chines", "tracos": []}]}).json()
+    assert nota["blocos"][0]["malha"] == "chines"
+    r = client.patch(f"/api/notas/{nota['id']}", json={"blocos": [{"tipo": "desenho", "malha": "xadrez", "tracos": []}]})
+    assert r.status_code == 422

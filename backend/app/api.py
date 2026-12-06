@@ -1,10 +1,18 @@
 """Rotas da API do Persona (todas sob /api)."""
 
+import base64
+import binascii
+import os
+import re
+import time
+import uuid
 from collections import defaultdict
 from datetime import date
+from pathlib import Path
 from typing import Annotated, TypeVar
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
+from fastapi.responses import FileResponse
 from sqlmodel import Session, SQLModel, select
 
 from app import busca, jogos
@@ -15,6 +23,7 @@ from app.models import (
     CompromissoAtualizar,
     CompromissoBase,
     Estado,
+    ImagemEnviar,
     Filme,
     FilmeAtualizar,
     FilmeBase,
@@ -304,19 +313,87 @@ def desativar_item(item_id: int, db: SessaoDB):
 # ---------- notas ----------
 @router.post("/notas", response_model=Nota, status_code=201)
 def criar_nota(nota: NotaCriar, db: SessaoDB):
-    return _salvar(db, Nota.model_validate(nota))
+    return _salvar(db, Nota.model_validate(nota.model_dump()))
 
 
 @router.patch("/notas/{id_}", response_model=Nota)
 def atualizar_nota(id_: int, mudancas: NotaAtualizar, db: SessaoDB):
     nota = _buscar(db, Nota, id_)
+    antes = _imagens_de(nota.blocos)
     _aplicar(nota, mudancas)
-    return _salvar(db, nota)
+    salva = _salvar(db, nota)
+    _apagar_imagens(antes - _imagens_de(salva.blocos))
+    return salva
 
 
 @router.delete("/notas/{id_}", status_code=204)
 def apagar_nota(id_: int, db: SessaoDB):
-    return _apagar(db, Nota, id_)
+    imagens = _imagens_de(_buscar(db, Nota, id_).blocos)
+    resposta = _apagar(db, Nota, id_)
+    _apagar_imagens(imagens)
+    return resposta
+
+
+# ---------- imagens das notas (arquivos numa pasta, fora do banco) ----------
+TIPOS_IMAGEM = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+NOME_IMAGEM = re.compile(r"^[0-9a-f]{32}\.(jpg|png|webp)$")
+LIMITE_IMAGEM = 8 * 1024 * 1024
+
+
+def pasta_imagens() -> Path:
+    pasta = Path(os.environ.get("PERSONA_UPLOADS", Path(__file__).resolve().parent.parent / "uploads"))
+    pasta.mkdir(parents=True, exist_ok=True)
+    return pasta
+
+
+def _imagens_de(blocos: list[dict]) -> set[str]:
+    nomes = set()
+    for b in blocos or []:
+        nome = str(b.get("imagem", "")).rsplit("/", 1)[-1]
+        if NOME_IMAGEM.match(nome):
+            nomes.add(nome)
+    return nomes
+
+
+def _apagar_imagens(nomes: set[str]) -> None:
+    for nome in nomes:
+        (pasta_imagens() / nome).unlink(missing_ok=True)
+
+
+@router.post("/imagens", status_code=201)
+def enviar_imagem(imagem: ImagemEnviar):
+    cabecalho, _, conteudo = imagem.dados.partition(",")
+    tipo = cabecalho.removeprefix("data:").removesuffix(";base64")
+    if not cabecalho.endswith(";base64") or tipo not in TIPOS_IMAGEM:
+        raise HTTPException(422, "Envie uma imagem JPEG, PNG ou WebP.")
+    try:
+        bytes_ = base64.b64decode(conteudo, validate=True)
+    except binascii.Error:
+        raise HTTPException(422, "Imagem inválida.") from None
+    if not bytes_ or len(bytes_) > LIMITE_IMAGEM:
+        raise HTTPException(413, "A imagem passa de 8 MB.")
+    nome = f"{uuid.uuid4().hex}.{TIPOS_IMAGEM[tipo]}"
+    (pasta_imagens() / nome).write_bytes(bytes_)
+    return {"url": f"/api/imagens/{nome}"}
+
+
+@router.get("/imagens/{nome}")
+def ler_imagem(nome: str):
+    caminho = pasta_imagens() / nome
+    if not NOME_IMAGEM.match(nome) or not caminho.is_file():
+        raise HTTPException(404, "Imagem não encontrada")
+    # o nome é único e a imagem nunca muda: o navegador pode guardar para sempre
+    return FileResponse(caminho, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
+def limpar_imagens_soltas() -> None:
+    """Apaga imagens enviadas há mais de um dia que nenhuma nota usa (ex.: nota descartada antes de salvar)."""
+    with Session(engine) as db:
+        usadas = set().union(*(_imagens_de(n.blocos) for n in db.exec(select(Nota)).all()))
+    limite = time.time() - 24 * 3600
+    for arquivo in pasta_imagens().iterdir():
+        if NOME_IMAGEM.match(arquivo.name) and arquivo.name not in usadas and arquivo.stat().st_mtime < limite:
+            arquivo.unlink(missing_ok=True)
 
 
 # ---------- metas ----------

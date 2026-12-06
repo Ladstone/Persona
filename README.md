@@ -2,6 +2,7 @@
 
 Calendário pessoal da vida: em cada dia você registra academia, livros, filmes, estudo, lembretes (aniversários, entregas) e o checklist diário e semanal.
 Os jogos do Brooklyn Nets e do Santa Cruz entram sozinhos no calendário.
+As notas aceitam texto, fotos e desenhos (dá para rabiscar em cima de uma foto).
 Instalável no celular e no desktop (PWA).
 
 ## Stack
@@ -19,6 +20,7 @@ py -m venv .venv
 .venv\Scripts\uvicorn app.main:app --reload
 ```
 - Banco SQLite em `backend/persona.db` (outro caminho: variável `PERSONA_DB`).
+- Fotos das notas em `backend/uploads/` (outro caminho: variável `PERSONA_UPLOADS`). Para um backup completo, copie o banco e essa pasta.
 - Documentação da API: http://localhost:8000/docs
 - Testes: `.venv\Scripts\python -m pytest`
 

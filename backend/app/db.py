@@ -25,6 +25,17 @@ def _migrar() -> None:
         # o checklist mensal virou semanal
         con.execute(text("UPDATE item_checklist SET frequencia = 'semanal' WHERE frequencia = 'mensal'"))
 
+        # notas ganharam blocos (texto, imagem, desenho): o texto antigo vira o primeiro bloco
+        colunas = {linha[1] for linha in con.execute(text("PRAGMA table_info(nota)"))}
+        if "blocos" not in colunas:
+            con.execute(text("ALTER TABLE nota ADD COLUMN blocos JSON NOT NULL DEFAULT '[]'"))
+            con.execute(
+                text(
+                    "UPDATE nota SET blocos = json_array(json_object('tipo', 'texto', 'texto', conteudo)) "
+                    "WHERE conteudo != ''"
+                )
+            )
+
         # livros deixaram de ter páginas e status: cada livro é um registro com a data em que terminou
         colunas = {linha[1] for linha in con.execute(text("PRAGMA table_info(livro)"))}
         if "status" not in colunas:

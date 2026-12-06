@@ -161,11 +161,35 @@ class ItemChecklistLer(ItemChecklistBase):
 
 
 # ---------- notas ----------
+class Traco(SQLModel):
+    """Um traço de desenho: pontos na escala da área de desenho, cor (nome da tinta), espessura e opacidade."""
+
+    pts: list[tuple[float, float]] = Field(max_length=5000)
+    cor: Literal["tinta", "vermelho", "rosa", "branco"] = "tinta"
+    larg: float = Field(default=4, gt=0, le=60)
+    op: float = Field(default=1, gt=0, le=1)
+
+
+class Bloco(SQLModel):
+    """Pedaço de uma nota: texto, imagem (com desenho por cima, opcional) ou desenho."""
+
+    tipo: Literal["texto", "imagem", "desenho"]
+    texto: str = ""
+    imagem: str = ""  # /api/imagens/<nome>
+    proporcao: float = Field(default=0.75, gt=0, le=10)  # altura / largura da imagem
+    altura: float = Field(default=400, ge=50, le=5000)  # altura da área de desenho (a largura é 800)
+    legenda: str = ""
+    # fundo do bloco de desenho: pontinhos, quadriculado, linhas, partitura, quadrados para caracteres chineses ou branco
+    malha: Literal["pontos", "quadriculado", "linhas", "partitura", "chines", "branco"] = "pontos"
+    tracos: list[Traco] = Field(default_factory=list, max_length=2000)
+
+
 class NotaBase(SQLModel):
     titulo: str
-    conteudo: str = ""
+    conteudo: str = ""  # o texto dos blocos, junto (para a busca e para a lista)
     tags: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     data: date
+    blocos: list[dict] = Field(default_factory=list, sa_column=Column(JSON, nullable=False, server_default="[]"))
 
 
 class Nota(NotaBase, table=True):
@@ -177,6 +201,7 @@ class NotaCriar(SQLModel):
     conteudo: str = ""
     tags: list[str] = []
     data: date
+    blocos: list[Bloco] = []
 
 
 class NotaAtualizar(SQLModel):
@@ -184,6 +209,11 @@ class NotaAtualizar(SQLModel):
     conteudo: str | None = None
     tags: list[str] | None = None
     data: date | None = None
+    blocos: list[Bloco] | None = None
+
+
+class ImagemEnviar(SQLModel):
+    dados: str  # data URL (data:image/jpeg;base64,...)
 
 
 # ---------- metas (manuais) ----------
