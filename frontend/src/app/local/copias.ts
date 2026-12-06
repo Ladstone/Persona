@@ -1,6 +1,7 @@
 // Cópias de segurança.
 // - Automática: uma por dia, dentro do app, só com os dados (comprimidos, poucos KB). As fotos não entram:
 //   cada uma já fica guardada uma vez só, e continua por 30 dias depois de apagada (fotos.ts).
+// - Conta Google: o Android leva os mesmos dados para fora do aparelho (conta-google.ts).
 // - Completa: um arquivo .zip com os dados e as fotos, para guardar fora do celular.
 import { Dados, TABELAS_DA_COPIA, apagar, gravar, lerTudo, substituirTudo, todos } from './banco';
 import { Imagem, PASTA, fotosUsadas } from './fotos';
@@ -29,7 +30,7 @@ function diaDe(quando: number): string {
   const d = new Date(quando);
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 }
-function temAlgo(dados: Dados) {
+export function temAlgo(dados: Dados) {
   return TABELAS_DA_COPIA.some((t) => dados[t]?.length);
 }
 function embrulhar(dados: Dados, quando: number): string {
@@ -48,12 +49,16 @@ function desembrulhar(texto: string): Conteudo {
   return c;
 }
 
+// JSON comprimido (gzip), poucos KB
+export function empacotar(dados: Dados, quando: number): Promise<Blob> {
+  return new Response(new Blob([embrulhar(dados, quando)]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+}
+
 // ---------- automáticas ----------
 async function guardarCopia(id: string, quando: number): Promise<void> {
   const dados = await lerTudo();
   if (!temAlgo(dados)) return;
-  const arquivo = await new Response(new Blob([embrulhar(dados, quando)]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
-  await gravar('copias', { id, quando, arquivo });
+  await gravar('copias', { id, quando, arquivo: await empacotar(dados, quando) });
 }
 
 // quais apagar: ficam as 7 mais recentes, a primeira de cada um dos últimos 12 meses e, por 7 dias, as feitas antes de restaurar

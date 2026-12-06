@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { PersonaStore } from '../persona.store';
 import { Copia, CopiaInvalida, Restauracao, abrirCopia, abrirCopiaCompleta, anotarCompleta, criarCopiaCompleta, espacoUsado, listarCopias, ultimaCompleta } from './copias';
-import { entregarArquivo } from './entregar';
+import { entregarArquivo } from './arquivos';
 
 // fora do componente: a página é recriada quando os dados são recarregados, e o aviso precisa continuar lá
 const aviso = signal<{ texto: string; erro?: boolean } | null>(null);
@@ -135,7 +135,7 @@ export class Backup implements OnDestroy {
   protected salvarCompleta() {
     return this.fazer(async () => {
       const { nome, arquivo } = await criarCopiaCompleta();
-      await entregarArquivo(nome, arquivo);
+      if (!(await entregarArquivo(nome, arquivo))) return;
       anotarCompleta();
       this.ultima.set(ultimaCompleta());
       aviso.set({ texto: `Cópia salva: ${nome} (${this.tamanho(arquivo.size)}).` });

@@ -3,6 +3,8 @@ import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/com
 import { from, map } from 'rxjs';
 import { Registro, Tabela, apagar, criar, gravar, mudar, todos } from './banco';
 import { buscarAlbuns, buscarLivros, completar, completarSemPrender } from './buscas';
+import { prepararAndroid } from './android';
+import { deixarCopiaParaContaGoogle } from './conta-google';
 import { fazerCopiaDoDia } from './copias';
 import { carregarFotos, guardarFoto, limparFotosSoltas } from './fotos';
 import { atualizarJogos } from './jogos';
@@ -192,10 +194,15 @@ function preparar() {
   navigator.storage?.persist?.().catch(() => {}); // pede para o sistema não apagar os dados quando faltar espaço
   const copiar = () => fazerCopiaDoDia().catch((e) => console.error('A cópia do dia falhou', e));
   copiar().then(() => limparFotosSoltas().catch((e) => console.error('Limpeza das fotos falhou', e)));
-  // o app pode ficar dias aberto em segundo plano: ao voltar para ele, confere se já tem a cópia de hoje
+  const paraGoogle = () => deixarCopiaParaContaGoogle().catch((e) => console.error('A cópia para a conta Google falhou', e));
+  paraGoogle();
+  // ao voltar para o app, confere se já tem a cópia de hoje (ele pode ficar dias aberto em segundo plano);
+  // ao sair, deixa os dados mais novos para o Android levar
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') copiar();
+    else paraGoogle();
   });
+  prepararAndroid();
 }
 
 export const servidorLocal: HttpInterceptorFn = (pedido, seguir) => {
