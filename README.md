@@ -3,6 +3,7 @@
 Calendário pessoal da vida: em cada dia você registra academia, livros, filmes, estudo, lembretes (aniversários, entregas) e o checklist diário e semanal.
 Os jogos do Brooklyn Nets e do Santa Cruz entram sozinhos no calendário.
 As notas aceitam texto, fotos e desenhos (dá para rabiscar em cima de uma foto).
+Com a canetinha dá para riscar por cima de qualquer aba, selecionar os riscos com um quadradinho e mover.
 Instalável no celular e no desktop (PWA).
 
 ## Stack
@@ -60,6 +61,11 @@ Guarde uma cópia: com outra chave, o Android não atualiza o app, só instala d
 
 **Conta Google:** se o backup do Android estiver ligado, ele leva os dados (sem as fotos) para a conta Google.
 Num celular novo, o app pergunta se é para trazer de volta.
+
+## Canetinha
+Código em `frontend/src/app/riscos/`. Cada aba guarda os seus riscos; o calendário e a academia, um conjunto por mês; o menu do computador, um que aparece em todas.
+A tela larga (a partir de 900 px) e a estreita guardam separado, porque a página muda de arrumação:
+o que foi riscado no computador vai junto na cópia, mas no celular não aparece.
 
 ## Configuração (backend/.env)
 Copie `backend/.env.example` para `backend/.env`:
