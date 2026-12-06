@@ -2,6 +2,7 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { from, map } from 'rxjs';
 import { Registro, Tabela, apagar, criar, gravar, mudar, todos } from './banco';
+import { fazerCopiaDoDia } from './copias';
 import { carregarFotos, guardarFoto, limparFotosSoltas } from './fotos';
 
 class Recusado extends Error {
@@ -164,7 +165,12 @@ function preparar() {
   if (preparado) return;
   preparado = true;
   navigator.storage?.persist?.().catch(() => {}); // pede para o sistema não apagar os dados quando faltar espaço
-  limparFotosSoltas().catch((e) => console.error('Limpeza das fotos falhou', e));
+  const copiar = () => fazerCopiaDoDia().catch((e) => console.error('A cópia do dia falhou', e));
+  copiar().then(() => limparFotosSoltas().catch((e) => console.error('Limpeza das fotos falhou', e)));
+  // o app pode ficar dias aberto em segundo plano: ao voltar para ele, confere se já tem a cópia de hoje
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') copiar();
+  });
 }
 
 export const servidorLocal: HttpInterceptorFn = (pedido, seguir) => {
