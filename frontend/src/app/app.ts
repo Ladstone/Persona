@@ -4,6 +4,9 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { PersonaStore } from './persona.store';
+import { CamadaRiscos } from './riscos/camada-riscos';
+import { Canetinha } from './riscos/canetinha';
+import { RiscosService } from './riscos/riscos.service';
 import { lembrete, temBackup } from './servidor';
 import { TemaService } from './tema';
 
@@ -16,7 +19,7 @@ interface Secao {
 
 @Component({
   selector: 'app-root',
-  imports: [NgComponentOutlet, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [CamadaRiscos, Canetinha, NgComponentOutlet, RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -24,6 +27,7 @@ export class App {
   private readonly router = inject(Router);
   protected readonly store = inject(PersonaStore);
   protected readonly tema = inject(TemaService);
+  protected readonly riscos = inject(RiscosService);
   protected readonly lembrete = lembrete;
 
   protected readonly secoes: Secao[] = [

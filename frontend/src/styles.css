@@ -14,6 +14,10 @@
   --inverso: #ffffff; /* texto sobre fundo preto */
   --sobre-cor: #000000; /* texto sobre marca-texto e cores das categorias */
   --apagado: #b9a9a6; /* bordas de dias futuros */
+  --risco-azul: #2459c9; /* cores da canetinha */
+  --risco-verde: #17804f;
+  --risco-amarelo: #ffd21f;
+  --risco-rosa: #f07fb0;
   --sombra: 4px 4px 0 var(--tinta);
   color-scheme: light;
 
@@ -32,6 +36,8 @@
   --grafite: #bfb2b0;
   --pauta: #4d3d3b;
   --apagado: #5c4f4d;
+  --risco-azul: #7ba3ff;
+  --risco-verde: #45c488;
   color-scheme: dark;
 }
 

@@ -5,8 +5,10 @@ import { noAndroid } from './arquivos';
 function voltar() {
   const desenho = document.querySelector<HTMLButtonElement>('app-tela-desenho .btn-primario');
   const painel = document.querySelector('[role=dialog]');
+  const canetinha = document.querySelector<HTMLButtonElement>('app-canetinha .caneta[aria-pressed=true]');
   if (desenho) desenho.click(); // "Pronto": voltar sem querer não pode perder o desenho
   else if (painel) painel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  else if (canetinha) canetinha.click(); // guarda a canetinha
   else if (location.pathname === '/') App.minimizeApp();
   else history.back();
 }

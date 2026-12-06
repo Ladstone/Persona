@@ -187,6 +187,7 @@ interface Estado {
   itens: (Omit<ItemChecklist, 'feitos'> & { feitos: string[] })[];
   notas: Nota[];
   metas: Meta[];
+  riscos: Riscos[];
 }
 
 function comHorarioLocal(j: Omit<Jogo, 'data' | 'hora'>): Jogo {
@@ -224,6 +225,19 @@ export interface Nota {
 export function blocosDaNota(n: Pick<Nota, 'conteudo' | 'blocos'>): Bloco[] {
   if (n.blocos?.length) return n.blocos;
   return n.conteudo ? [{ tipo: 'texto', texto: n.conteudo }] : [];
+}
+// canetinha: os riscos de uma aba ("largo-filmes", "estreito-calendario-2026-12", "menu")
+export type CorRisco = 'tinta' | 'vermelho' | 'azul' | 'verde' | 'amarelo' | 'rosa';
+export interface Risco {
+  pts: [number, number][];
+  cor: CorRisco;
+  larg: number;
+  op: number;
+}
+export interface Riscos {
+  aba: string;
+  largura: number; // largura da página quando foi riscada; os pontos estão nessa escala
+  tracos: Risco[];
 }
 export interface Meta {
   id: number;
@@ -278,6 +292,7 @@ export class PersonaStore {
   readonly itens = signal<ItemChecklist[]>([]);
   readonly notas = signal<Nota[]>([]);
   readonly metas = signal<Meta[]>([]);
+  readonly riscos = signal<ReadonlyMap<string, Riscos>>(new Map());
   readonly jogos = signal<Jogo[]>([]);
 
   constructor() {
@@ -300,6 +315,7 @@ export class PersonaStore {
       this.itens.set(e.itens.map((i) => ({ ...i, feitos: new Set(i.feitos) })));
       this.notas.set(e.notas);
       this.metas.set(e.metas);
+      this.riscos.set(new Map((e.riscos ?? []).map((r) => [r.aba, r])));
       this.erro.set(null);
       this.carregarJogos();
     } catch {
@@ -439,8 +455,9 @@ export class PersonaStore {
     if (album) this.trocar(this.albuns, album);
     return album;
   }
-  apagarAlbum(id: number) {
-    return this.apagarDe(this.albuns, `/api/albuns/${id}`, id);
+  async apagarAlbum(id: number) {
+    await this.apagarDe(this.albuns, `/api/albuns/${id}`, id);
+    if (!this.albuns().some((a) => a.id === id)) this.apagarRiscosDe(`musicas-${id}`);
   }
   buscarAlbuns(q: string) {
     return firstValueFrom(this.http.get<AlbumEncontrado[]>('/api/busca/albuns', { params: { q } }));
@@ -643,8 +660,37 @@ export class PersonaStore {
     const r = await this.chamar(this.post<{ url: string }>('/api/imagens', { dados }));
     return r?.url;
   }
-  apagarNota(id: number) {
-    return this.apagarDe(this.notas, `/api/notas/${id}`, id);
+  async apagarNota(id: number) {
+    await this.apagarDe(this.notas, `/api/notas/${id}`, id);
+    if (!this.notas().some((n) => n.id === id)) this.apagarRiscosDe(`notas-${id}`);
+  }
+
+  // ---------- canetinha ----------
+  mostrarRiscos(r: Riscos) {
+    this.riscos.update((m) => new Map(m).set(r.aba, r));
+  }
+  // grava a aba inteira; se ela mudar durante a gravação, grava de novo no fim (sempre o mais novo por último)
+  private readonly gravandoRiscos = new Map<string, boolean>(); // aba → mudou enquanto gravava?
+  async salvarRiscos(aba: string) {
+    if (this.gravandoRiscos.has(aba)) {
+      this.gravandoRiscos.set(aba, true);
+      return;
+    }
+    do {
+      this.gravandoRiscos.set(aba, false);
+      const r = this.riscos().get(aba);
+      if (r) await this.chamar(() => firstValueFrom(this.http.put<void>(`/api/riscos/${aba}`, { largura: r.largura, tracos: r.tracos })));
+    } while (this.gravandoRiscos.get(aba));
+    this.gravandoRiscos.delete(aba);
+  }
+  // a página do álbum ou da nota deixou de existir
+  private apagarRiscosDe(pagina: string) {
+    for (const aba of [`largo-${pagina}`, `estreito-${pagina}`]) {
+      const r = this.riscos().get(aba);
+      if (!r) continue;
+      this.mostrarRiscos({ ...r, tracos: [] });
+      this.salvarRiscos(aba);
+    }
   }
 
   // ---------- metas (manuais) ----------

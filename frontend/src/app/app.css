@@ -24,7 +24,13 @@ svg {
 .conteudo {
   max-width: 720px;
   margin: 0 auto;
-  padding: 1.5rem 1rem calc(var(--nav-h) + 2rem);
+  padding: 1.5rem 1rem calc(var(--nav-h) + 6rem); /* a canetinha não cobre o fim da página */
+}
+.conteudo.riscando {
+  padding-bottom: calc(var(--nav-h) + 13rem);
+}
+.pagina {
+  position: relative; /* os riscos acompanham a página */
 }
 
 /* celular: barra inferior */
@@ -79,6 +85,7 @@ svg {
     padding: 1.5rem 1rem;
     background: var(--superficie);
     border-right: 3px solid var(--tinta);
+    z-index: 5; /* os riscos da página (6) passam por cima */
   }
   .marca {
     font-size: 1.7rem;
@@ -114,7 +121,7 @@ svg {
   }
   .conteudo {
     margin-left: calc(220px + max(2rem, (100vw - 220px - 720px) / 2));
-    padding: 2.5rem 1rem 3rem;
+    padding: 2.5rem 1rem 7rem;
   }
   .conteudo.largo {
     max-width: 1100px;

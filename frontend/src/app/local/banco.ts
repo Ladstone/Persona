@@ -15,6 +15,7 @@ const CHAVES = {
   itens: 'id',
   notas: 'id',
   metas: 'id',
+  riscos: 'aba',
   jogos: 'id',
   imagens: 'nome',
   copias: 'id',
@@ -30,7 +31,7 @@ let aberto: Promise<IDBDatabase> | undefined;
 
 function abrir(): Promise<IDBDatabase> {
   return (aberto ??= new Promise<IDBDatabase>((ok, falhou) => {
-    const pedido = indexedDB.open('persona', 2);
+    const pedido = indexedDB.open('persona', 3);
     // tabela nova no futuro: aumentar a versão acima; as que já existem não são mexidas
     pedido.onupgradeneeded = () => {
       const db = pedido.result;

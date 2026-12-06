@@ -15,9 +15,10 @@
       Modo escuro
     }
   </button>
+  <app-camada-riscos local="menu" />
 </nav>
 
-<main class="conteudo" [class.largo]="largo()">
+<main class="conteudo" [class.largo]="largo()" [class.riscando]="riscos.riscando()">
   @if (store.erro(); as erro) {
     <div class="aviso" role="alert">
       <span>{{ erro }}</span>
@@ -28,7 +29,10 @@
     <p class="muted carregando">Carregando seus dados…</p>
   } @else {
     <ng-container *ngComponentOutlet="lembrete" />
-    <router-outlet />
+    <div class="pagina">
+      <router-outlet />
+      <app-camada-riscos local="pagina" />
+    </div>
   }
 </main>
 
@@ -44,3 +48,7 @@
     Mais
   </a>
 </nav>
+
+@if (!store.carregando() && riscos.aba()) {
+  <app-canetinha />
+}

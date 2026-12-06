@@ -1,7 +1,8 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { reduzirImagem } from '../imagem';
 import { PersonaStore, Treino, iso } from '../persona.store';
+import { RiscosService } from '../riscos/riscos.service';
 import { enderecoFoto } from '../servidor';
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -219,6 +220,8 @@ export class Academia {
 
   // mês mostrado no calendário (AAAA-MM); não passa do mês atual
   private readonly mesVisto = signal(this.store.hoje.slice(0, 7));
+  private readonly riscos = inject(RiscosService);
+  private readonly avisarMes = effect(() => this.riscos.mesDaAcademia.set(this.mesVisto())); // cada mês tem os seus riscos
   protected readonly noMesDeHoje = computed(() => this.mesVisto() >= this.store.hoje.slice(0, 7));
   protected verMesDe(data: string) {
     this.mesVisto.set(data.slice(0, 7));

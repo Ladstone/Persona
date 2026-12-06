@@ -66,8 +66,8 @@ function achado(r: Registro | undefined): Registro {
 }
 
 async function estado() {
-  const [academia, fotos, livros, filmes, albuns, materias, sessoes, tarefas, compromissos, itens, notas, metas] = await Promise.all(
-    (['academia', 'fotos', 'livros', 'filmes', 'albuns', 'materias', 'sessoes', 'tarefas', 'compromissos', 'itens', 'notas', 'metas'] as const).map((t) =>
+  const [academia, fotos, livros, filmes, albuns, materias, sessoes, tarefas, compromissos, itens, notas, metas, riscos] = await Promise.all(
+    (['academia', 'fotos', 'livros', 'filmes', 'albuns', 'materias', 'sessoes', 'tarefas', 'compromissos', 'itens', 'notas', 'metas', 'riscos'] as const).map((t) =>
       todos(t),
     ),
   );
@@ -85,6 +85,7 @@ async function estado() {
     itens: itens.filter((i) => i['ativo']),
     notas,
     metas,
+    riscos,
   };
 }
 
@@ -123,6 +124,11 @@ export async function atender(metodo: string, caminho: string, corpo: unknown, p
       return guardarFoto(dados['dados']);
     case 'PUT academia':
       return gravar('academia', { titulo: '', descricao: '', foto: '', ...so(dados, ['titulo', 'descricao', 'foto']), data: chave });
+    case 'PUT riscos':
+      if (!/^[a-z0-9-]{1,60}$/.test(chave) || !(dados['largura'] > 0) || !Array.isArray(dados['tracos'])) throw new Recusado(422, 'Riscos inválidos');
+      if (dados['tracos'].length) await gravar('riscos', { aba: chave, ...so(dados, ['largura', 'tracos']) });
+      else await apagar('riscos', chave);
+      return null;
     case 'DELETE academia':
       return apagar('academia', chave);
     case 'POST materias':

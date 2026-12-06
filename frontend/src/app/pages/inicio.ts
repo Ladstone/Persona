@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CATEGORIAS, Categoria, LISTA_CATEGORIAS, PersonaStore } from '../persona.store';
 import { Calendario } from '../components/calendario';
@@ -9,6 +9,7 @@ import { MenuAcoes } from '../components/menu-acoes';
 import { reduzirImagem } from '../imagem';
 import { FormsModule } from '@angular/forms';
 import { Frequencia, Jogo, TIMES, proximaOcorrencia } from '../persona.store';
+import { RiscosService } from '../riscos/riscos.service';
 import { enderecoFoto } from '../servidor';
 
 type TipoForm = TipoRegistro;
@@ -23,6 +24,7 @@ type TipoForm = TipoRegistro;
 export class Inicio {
   protected readonly store = inject(PersonaStore);
   private readonly router = inject(Router);
+  private readonly riscos = inject(RiscosService);
   protected readonly categorias = CATEGORIAS;
   protected readonly times = TIMES;
   protected readonly enderecoFoto = enderecoFoto;
@@ -36,6 +38,9 @@ export class Inicio {
   protected readonly nomeMes = computed(() =>
     new Date(this.ano(), this.mes(), 1).toLocaleDateString('pt-BR', { month: 'long' }),
   );
+  // cada mês tem os seus riscos
+  private readonly avisarMes = effect(() => this.riscos.mesDoCalendario.set(`${this.ano()}-${String(this.mes() + 1).padStart(2, '0')}`));
+
   // o chip só marca que foi; se já foi, abre o treino do dia na aba Academia (título, descrição, foto)
   // fotos do dia: um carrossel aqui; a foto à vista aparece no quadradinho do dia no calendário
   protected readonly enviandoFoto = signal(false);
