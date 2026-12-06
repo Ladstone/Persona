@@ -39,8 +39,9 @@ export async function lerDaPasta(nome: string): Promise<Blob | null> {
   try {
     const { data } = await Filesystem.readFile({ path: `${PASTA}/${nome}`, directory });
     return new Blob([Uint8Array.from(atob(String(data)), (c) => c.charCodeAt(0))]);
-  } catch {
-    return null; // não existe
+  } catch (e) {
+    if ((e as { code?: string }).code === 'OS-PLUG-FILE-0008') return null; // não existe
+    throw e; // existe, mas não deu para ler: quem chamou não pode gravar por cima
   }
 }
 export async function apagarDaPasta(nome: string) {

@@ -12,22 +12,33 @@ const FONTES = {
 };
 const ESPERA = 15_000;
 
+// a fonte nem respondeu: sem internet, ou lenta demais
+export class SemResposta extends Error {}
+
+async function pedir(promessa: Promise<any>) {
+  try {
+    return await promessa;
+  } catch (e) {
+    throw new SemResposta(String((e as Error)?.message ?? e));
+  }
+}
+
 export async function buscarJson(fonte: keyof typeof FONTES, caminho: string, params: Record<string, string | number> = {}): Promise<any> {
   const textos = Object.fromEntries(Object.entries(params).map(([c, v]) => [c, String(v)]));
   let status: number;
   let dados: any;
   if (Capacitor.isNativePlatform()) {
-    const r = await CapacitorHttp.get({
+    const r = await pedir(CapacitorHttp.get({
       url: `${FONTES[fonte]}/${caminho}`,
       params: textos,
       headers: { 'User-Agent': 'persona-app', Accept: 'application/json' }, // a Wikipédia recusa quem não se identifica
       responseType: 'json',
       connectTimeout: ESPERA,
       readTimeout: ESPERA,
-    });
+    }));
     ({ status, data: dados } = r);
   } else {
-    const r = await fetch(`/externo/${fonte}/${caminho}?${new URLSearchParams(textos)}`, { signal: AbortSignal.timeout(ESPERA) });
+    const r = await pedir(fetch(`/externo/${fonte}/${caminho}?${new URLSearchParams(textos)}`, { signal: AbortSignal.timeout(ESPERA) }));
     status = r.status;
     dados = r.ok ? await r.json() : null;
   }

@@ -2,7 +2,7 @@
 // Ficam guardados no aparelho e são atualizados uma vez por dia; os antigos continuam no histórico.
 import type { Jogo } from '../persona.store';
 import { gravarVarios } from './banco';
-import { buscarJson } from './internet';
+import { SemResposta, buscarJson } from './internet';
 
 export type JogoSalvo = Omit<Jogo, 'data' | 'hora'>;
 
@@ -73,15 +73,19 @@ export function semRepetidos(jogos: JogoSalvo[]): JogoSalvo[] {
   return unicos.filter((j) => j.id.startsWith('espn:') || !daEspn.has(dia(j)));
 }
 
-// "completo" é false se alguma fonte falhou; as outras valem mesmo assim
-async function buscarJogos(): Promise<{ jogos: JogoSalvo[]; completo: boolean }> {
+// "completo" é false se alguma fonte falhou; as outras valem mesmo assim. "semInternet": nenhuma chegou a responder
+async function buscarJogos(): Promise<{ jogos: JogoSalvo[]; completo: boolean; semInternet: boolean }> {
   let completo = true;
+  let respondeu = false;
   const foraDoAr = new Set<string>(); // falhou uma vez: não pede de novo à mesma fonte agora
   const tentar = async (...pedido: Parameters<typeof buscarJson>) => {
     if (foraDoAr.has(pedido[0])) return {};
     try {
-      return await buscarJson(...pedido);
+      const dados = await buscarJson(...pedido);
+      respondeu = true;
+      return dados;
     } catch (e) {
+      if (!(e instanceof SemResposta)) respondeu = true;
       console.warn('Jogos:', e);
       completo = false;
       foraDoAr.add(pedido[0]);
@@ -112,11 +116,11 @@ async function buscarJogos(): Promise<{ jogos: JogoSalvo[]; completo: boolean }>
     espn('santa-cruz', `soccer/all/teams/${SANTA_CRUZ_ESPN}`, { fixture: 'true' }),
     santaCruzNoTsdb(),
   ]);
-  return { jogos: semRepetidos(partes.flat()), completo };
+  return { jogos: semRepetidos(partes.flat()), completo, semInternet: !respondeu };
 }
 
-export async function atualizarJogos(): Promise<{ trouxe: boolean; completo: boolean }> {
-  const { jogos, completo } = await buscarJogos();
+export async function atualizarJogos(): Promise<{ trouxe: boolean; completo: boolean; semInternet: boolean }> {
+  const { jogos, completo, semInternet } = await buscarJogos();
   await gravarVarios('jogos', jogos);
-  return { trouxe: jogos.length > 0, completo };
+  return { trouxe: jogos.length > 0, completo, semInternet };
 }
