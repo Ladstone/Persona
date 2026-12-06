@@ -1,0 +1,184 @@
+// Testa o app num Android de verdade ou emulado, ligado pelo adb, com o APK de teste (debug).
+// Uso: node testes/android.mjs <app-debug.apk> [pasta para as capturas de tela]
+// ATENÇÃO: desinstala o app de teste e apaga os dados dele. Não rode com o celular que tem os seus dados.
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const [apk, capturas = 'capturas'] = process.argv.slice(2);
+const APP = 'app.persona.pessoal';
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+const adb = (...args) => execFileSync('adb', args, { maxBuffer: 1 << 28 }).toString().trim();
+const shell = (comando) => adb('shell', comando);
+const tentar = (f) => { try { return f(); } catch (e) { return `(falhou: ${String(e.message).split('\n')[0]})`; } };
+mkdirSync(capturas, { recursive: true });
+const tela = (nome) => writeFileSync(`${capturas}/${nome}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 }));
+
+const resultados = [];
+let falhas = 0;
+function conferir(nome, certo, detalhe = '') {
+  if (!certo) falhas++;
+  resultados.push(`${certo ? 'OK   ' : 'ERRO '} ${nome}${detalhe === '' ? '' : `: ${detalhe}`}`);
+  console.log(resultados.at(-1));
+}
+
+function encerrar() {
+  writeFileSync(`${capturas}/resultado.txt`, resultados.join('\n') + '\n');
+  // no GitHub, o resumo aparece na página da execução
+  if (process.env.GITHUB_ACTIONS) console.log(`::${falhas ? 'error' : 'notice'} title=Teste no Android::${resultados.join('%0A')}`);
+  process.exit(falhas ? 1 : 0);
+}
+// parou no meio: mostra até onde foi
+for (const evento of ['uncaughtException', 'unhandledRejection']) {
+  process.on(evento, (e) => {
+    conferir('o teste vai até o fim', false, String(e?.stack ?? e).split('\n').slice(0, 3).join(' ').slice(0, 600));
+    encerrar();
+  });
+}
+
+// ---------- conversa com a página dentro do app ----------
+let ws, n = 0;
+const pendentes = new Map();
+const avisos = [];
+async function ligar() {
+  ws?.close();
+  for (let i = 0; i < 60; i++, await espera(1000)) {
+    try {
+      const pid = shell(`pidof ${APP}`);
+      adb('forward', 'tcp:9222', `localabstract:webview_devtools_remote_${pid}`);
+      const paginas = await (await fetch('http://127.0.0.1:9222/json')).json();
+      const pagina = paginas.find((p) => p.url.startsWith('https://localhost'));
+      if (!pagina) continue;
+      ws = new WebSocket(pagina.webSocketDebuggerUrl);
+      await new Promise((ok, falhou) => { ws.onopen = ok; ws.onerror = falhou; });
+      ws.onmessage = ({ data }) => {
+        const m = JSON.parse(data);
+        if (m.id) { pendentes.get(m.id)?.(m); pendentes.delete(m.id); }
+        if (m.method === 'Runtime.exceptionThrown') avisos.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
+        if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(m.params.type)) avisos.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
+      };
+      await cdp('Runtime.enable');
+      await ate('document.querySelector("main") && !document.querySelector(".carregando")', 30);
+      return;
+    } catch { /* ainda abrindo */ }
+  }
+  throw new Error('O app não abriu');
+}
+const cdp = (method, params = {}) => new Promise((ok) => { pendentes.set(++n, ok); ws.send(JSON.stringify({ id: n, method, params })); });
+async function js(expressao) {
+  const { result } = await cdp('Runtime.evaluate', { expression: expressao, awaitPromise: true, returnByValue: true });
+  if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? 'erro na página');
+  return result.result.value;
+}
+async function ate(expressao, segundos = 20) {
+  for (let i = 0; i < segundos * 4; i++, await espera(250)) if (await js(`!!(${expressao})`).catch(() => false)) return true;
+  return false;
+}
+const clicar = (texto) => js(`(() => { const b = [...document.querySelectorAll('button, a')].find((e) => e.offsetParent && e.textContent.trim().replace(/\\s+/g, ' ') === ${JSON.stringify(texto)}); b?.click(); return !!b; })()`);
+const ir = async (rota) => { await js(`document.querySelector('a[href="${rota}"]').click()`); await espera(700); };
+const ler = (tabela) => js(`new Promise((ok) => { const q = indexedDB.open('persona'); q.onsuccess = () => { const r = q.result.transaction('${tabela}').objectStore('${tabela}').getAll(); r.onsuccess = () => { q.result.close(); ok(r.result.map(({ arquivo, ...x }) => x)); }; }; })`);
+const abrir = async () => { shell(`am start -W -n ${APP}/.MainActivity`); await ligar(); };
+const naFrente = () => shell('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"');
+
+// ---------- roteiro ----------
+tentar(() => adb('uninstall', APP));
+adb('install', apk);
+shell('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard');
+await abrir();
+conferir('abre', true, `Android ${shell('getprop ro.build.version.release')}, navegador ${(await js('navigator.userAgent')).match(/Chrome\/(\d+)/)?.[1]}`);
+conferir('reconhece que está no Android', await js('Capacitor.isNativePlatform()'));
+await espera(1500);
+conferir('fonte Rubik sem internet', await js(`document.fonts.ready.then(() => [...document.fonts].some((f) => f.family.includes('Rubik') && f.status === 'loaded'))`));
+conferir('nada passa da largura da tela', await js('document.documentElement.scrollWidth <= innerWidth'), await js('`${innerWidth}x${innerHeight}`'));
+tela('1-inicio');
+
+// internet pela parte nativa
+conferir('jogos dos Nets', await ate(`document.querySelector('app-calendario button[aria-label*="Jogos"]')`, 90), `${(await ler('jogos')).length} jogos guardados`);
+await ir('/mais');
+await clicar('Músicas');
+await espera(700);
+await clicar('Registrar álbum');
+await espera(400);
+await js(`(() => { const i = document.querySelector('app-busca-album input'); i.value = 'the new abnormal'; i.dispatchEvent(new Event('input')); })()`);
+conferir('busca de álbum (Deezer)', await ate(`document.querySelector('app-busca-album .resultados li')`, 30));
+await js(`document.querySelector('app-busca-album .resultados button')?.click()`);
+conferir('álbum com músicas', await ate(`document.querySelectorAll('.faixas li').length > 5`, 30));
+await ir('/');
+const registrar = async (botao, titulo) => {
+  await js(`[...document.querySelectorAll('.registrar button')].find((b) => b.textContent.includes('${botao}')).click()`);
+  await espera(500);
+  await js(`(() => { const i = [...document.querySelectorAll('app-registro-form input')].find((x) => /t[ií]tulo/i.test(x.name + x.placeholder + x.getAttribute('aria-label'))); i.value = '${titulo}'; i.dispatchEvent(new Event('input')); })()`);
+  await espera(200);
+  await js(`document.querySelector('app-registro-form form').requestSubmit()`);
+};
+await registrar('Livro', 'O Hobbit');
+await espera(8000);
+conferir('capa do livro (Open Library)', !!(await ler('livros'))[0]?.capa);
+await registrar('Filme', 'Bacurau');
+await espera(8000);
+conferir('pôster do filme (Wikipédia)', !!(await ler('filmes'))[0]?.poster);
+
+// foto do dia
+await js(`new Promise((ok) => { const c = document.createElement('canvas'); c.width = 1200; c.height = 900; const g = c.getContext('2d'); g.fillStyle = '#2f6f4f'; g.fillRect(0, 0, 1200, 900); c.toBlob((b) => { const d = new DataTransfer(); d.items.add(new File([b], 'f.jpg', { type: 'image/jpeg' })); const i = document.querySelector('.registrar input[type=file]'); i.files = d.files; i.dispatchEvent(new Event('change', { bubbles: true })); ok(); }, 'image/jpeg'); })`);
+conferir('foto do dia', await ate(`document.querySelector('.foto-dia img')?.naturalWidth === 1200`));
+tela('2-com-registros');
+
+// fechar e abrir; atualizar o app por cima
+shell(`am force-stop ${APP}`);
+await abrir();
+conferir('continua tudo depois de fechar', (await ler('livros')).length === 1 && (await ate(`document.querySelector('.foto-dia img')?.naturalWidth === 1200`)));
+adb('install', '-r', apk);
+await abrir();
+conferir('continua tudo depois de atualizar o app', (await ler('livros')).length === 1 && (await ler('imagens')).length === 1);
+
+// botão Voltar
+await ir('/livros');
+shell('input keyevent KEYCODE_BACK');
+conferir('Voltar volta de aba', await ate(`location.pathname === '/'`, 5), await js('location.pathname'));
+shell('input keyevent KEYCODE_BACK');
+await espera(1500);
+conferir('Voltar no Calendário minimiza', !naFrente().includes(APP));
+await abrir();
+
+// cópia completa: abre a tela de compartilhar com o arquivo pronto
+await ir('/mais');
+await clicar('Backup');
+await espera(700);
+tela('3-backup');
+await clicar('Salvar cópia completa');
+await espera(5000);
+conferir('abre a tela de compartilhar', !naFrente().includes(`${APP}/.MainActivity`), naFrente().replace(/.* (\S+\/\S+).*/, '$1'));
+tela('4-compartilhar');
+const zip = execFileSync('adb', ['exec-out', `run-as ${APP} sh -c 'cat cache/compartilhar/*.zip'`], { maxBuffer: 1 << 28 });
+writeFileSync(`${capturas}/copia.zip`, zip);
+const lista = tentar(() => execFileSync('python3', ['-I', '-c', 'import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None;print(len(z.namelist()))', `${capturas}/copia.zip`]).toString().trim());
+conferir('o .zip está inteiro', lista === '2', `${lista} arquivos, ${zip.length} bytes`);
+shell('input keyevent KEYCODE_BACK');
+await espera(1500);
+conferir('desistir de compartilhar não conta como salva', (await js(`localStorage.getItem('persona-copia-completa')`)) === null && !(await js(`document.querySelector('app-backup .aviso')`)));
+
+// conta Google: sai do app, o Android copia a pasta, o app é desinstalado e instalado de novo
+shell('input keyevent KEYCODE_HOME');
+await espera(3000);
+const pasta = tentar(() => shell(`run-as ${APP} ls -l files/copias`));
+conferir('deixa a cópia para a conta Google', pasta.includes('atual.json.gz'), pasta.split('\n').at(-1));
+shell('bmgr enable true');
+tentar(() => shell('bmgr transport com.android.localtransport/.LocalTransport'));
+const backup = tentar(() => shell(`bmgr backupnow ${APP}`));
+conferir('o Android faz o backup', /Success/i.test(backup), backup.split('\n').slice(-2).join(' '));
+adb('uninstall', APP);
+adb('install', apk);
+const token = tentar(() => shell('bmgr list sets').match(/^\s*(\w+)/m)?.[1]);
+tentar(() => shell(`bmgr restore ${token} ${APP}`));
+await espera(3000);
+await abrir();
+conferir('app reinstalado começa vazio', (await ler('livros')).length === 0);
+conferir('pergunta se quer trazer os dados', await ate(`document.querySelector('.lembrete')?.textContent.includes('conta Google')`, 10));
+tela('5-conta-google');
+await clicar('Trazer de volta');
+await ate(`!document.querySelector('.lembrete')`, 10);
+await espera(1000);
+conferir('os dados voltam', (await ler('livros'))[0]?.titulo === 'O Hobbit' && (await ler('albuns')).length === 1);
+
+const estranhos = avisos.filter((a) => !/Jogos:|Sem capa/.test(a));
+conferir('sem erros na página', !estranhos.length, estranhos.slice(0, 5).join(' | ').slice(0, 800));
+encerrar();
