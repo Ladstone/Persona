@@ -85,13 +85,17 @@ const ler = (tabela) => js(`new Promise((ok) => { const q = indexedDB.open('pers
 const abrir = async () => { shell(`am start -W -n ${APP}/.MainActivity`); await ligar(); };
 const naFrente = () => shell('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"');
 
-// O modo avião demora um tempo variável: espera a rede cair ou voltar de fato (com os endereços sendo encontrados).
+// O modo avião demora um tempo variável: espera a rede cair ou voltar de fato (com os endereços sendo encontrados)
+// e continuar assim por 10 segundos seguidos, porque logo depois de mudar ela ainda oscila.
 async function internet(ligar) {
   shell(`cmd connectivity airplane-mode ${ligar ? 'disable' : 'enable'}`);
-  for (let i = 0; i < 90; i++, await espera(1000)) {
+  let firmeDesde = 0;
+  for (const inicio = Date.now(); Date.now() - inicio < 150_000; await espera(1000)) {
     const semRede = /Active default network: none/.test(shell('dumpsys connectivity | grep -m1 "Active default network"'));
     const achaEndereco = shell('ping -c 1 -W 1 api.deezer.com 2>&1 || true').startsWith('PING');
-    if (ligar ? !semRede && achaEndereco : semRede && !achaEndereco) return;
+    if (ligar ? semRede || !achaEndereco : !semRede || achaEndereco) firmeDesde = 0;
+    else if (!firmeDesde) firmeDesde = Date.now();
+    else if (Date.now() - firmeDesde >= 10_000) return;
   }
   throw new Error(`A internet do emulador não ${ligar ? 'voltou' : 'desligou'}`);
 }
@@ -100,6 +104,7 @@ async function internet(ligar) {
 tentar(() => adb('uninstall', APP));
 adb('install', apk);
 shell('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard');
+await internet(true); // o emulador acabou de ligar: a rede precisa terminar de subir antes de ser desligada
 await internet(false);
 await abrir();
 conferir('abre sem internet', true, `Android ${shell('getprop ro.build.version.release')}, navegador ${(await js('navigator.userAgent')).match(/Chrome\/(\d+)/)?.[1]}`);
